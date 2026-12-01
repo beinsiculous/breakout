@@ -243,6 +243,8 @@ impl BreakoutGame {
         }
         self.bottom_sensor = Some(spawn_loss_sensor(world, "Loss Sensor bottom", -1.0));
         self.tongs = DEFAULT_TONGS;
+        self.paddle_targets_x = [0.0; 2];
+        self.paddle_body_positions_x = [0.0; 2];
         self.paddle = Some(spawn_paddle(world, "Paddle P1", PADDLE_Y));
         self.tong = Some(spawn_tong(
             world, "Tong P1", &TONG_LEFT, &self.sheets.tong_left, TONG_LEFT_DEPTH,

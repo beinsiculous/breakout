@@ -141,6 +141,12 @@ impl BreakoutGame {
     /// paddle's tong to face the way it went.
     fn update_paddle(&mut self, ctx: &GameContext, paddle: EntityId, player: PlayerId, y: f32, side: PaddleSide) -> f32 {
         let x = entity_x(ctx.world, paddle);
+        let target_x = if x == self.paddle_body_positions_x[side.index()] {
+            self.paddle_targets_x[side.index()]
+        } else {
+            x
+        };
+        let mut command_origin_x = target_x;
 
         // Solo: the lone paddle listens to both players' devices, so WASD,
         // arrows, and either pad all work.
@@ -154,23 +160,26 @@ impl BreakoutGame {
         let mouse_moved =
             player == PlayerId::P1 && ctx.input.mouse_movement_delta().0.abs() > 0.0;
         let new_x = if axis != 0.0 {
-            x + axis * PADDLE_SPEED * ctx.delta_time
+            target_x + axis * PADDLE_SPEED * ctx.delta_time
         } else if mouse_moved {
             // Window pixels (origin top-left) → world (origin center).
+            command_origin_x = x;
             ctx.input.mouse_position().x - ctx.window_size.x / 2.0
         } else {
-            x
+            target_x
         };
 
         let new_x = new_x.clamp(-PADDLE_MAX_X, PADDLE_MAX_X);
-        if let Some(facing) = Facing::from_displacement(new_x - x) {
+        if let Some(facing) = Facing::from_displacement(new_x - command_origin_x) {
             self.tongs[side.index()].facing = facing;
         }
+        self.paddle_targets_x[side.index()] = new_x;
+        self.paddle_body_positions_x[side.index()] = x;
         self.physics.set_kinematic_target(paddle, Vec2::new(new_x, y), 0.0);
-        if ctx.delta_time <= 0.0 || new_x == x {
+        if ctx.delta_time <= 0.0 || new_x == command_origin_x {
             0.0
         } else if axis != 0.0 {
-            (new_x - x) / ctx.delta_time
+            (new_x - command_origin_x) / ctx.delta_time
         } else if mouse_moved {
             // Mouse input is an absolute target; its per-frame delta measures the
             // gesture without the fixed-step body's accumulated catch-up distance.

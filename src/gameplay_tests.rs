@@ -2,12 +2,43 @@
 //! the 600-line limit).
 
 use engine_core::prelude::*;
+use engine_core::test_support::InputEvent;
 
 use crate::constants::*;
+use crate::test_support::{harness, position_of, FRAME};
 use crate::gameplay::{
     brick_bounce_velocity, brick_hit_outcome, enforce_min_vertical, paddle_bounce_direction,
     BrickHitOutcome,
 };
+
+#[test]
+fn paddle_travel_matches_wall_clock_across_refresh_rates() {
+    for rate in [30, 60, 120, 240] {
+        let seconds = 1.0 / rate as f32;
+        let mut harness = harness(GameMode::SinglePlayer, 0);
+        let paddle = harness.game().paddle.unwrap();
+        harness.step(seconds, &[]);
+        harness.step(seconds, &[InputEvent::KeyPressed(KeyCode::KeyD)]);
+        harness.steps(rate / 2 - 1, seconds);
+        harness.step(1.0 / 60.0, &[InputEvent::KeyReleased(KeyCode::KeyD)]);
+        let position = position_of(harness.world(), paddle).x;
+        let expected = PADDLE_SPEED * 0.5;
+        assert!((position - expected).abs() < 0.1, "{rate} Hz: x={position}, expected {expected}");
+    }
+}
+
+#[test]
+fn paddle_target_adopts_external_transform_moves() {
+    let mut harness = harness(GameMode::SinglePlayer, 0);
+    let paddle = harness.game().paddle.unwrap();
+    harness.step(FRAME, &[]);
+    harness.context(|_, ctx| {
+        ctx.world.get_mut::<Transform2D>(paddle).unwrap().position.x = 100.0;
+    });
+    harness.step(FRAME, &[]);
+    let position = position_of(harness.world(), paddle).x;
+    assert!((position - 100.0).abs() < 0.01, "the external move survives, got x={position}");
+}
 
 #[test]
 fn brick_hit_outcome_table() {

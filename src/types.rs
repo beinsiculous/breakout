@@ -238,6 +238,10 @@ pub struct BreakoutGame {
     pub(crate) paddle: Option<EntityId>,
     /// Player 2's paddle body guarding the top edge. Present only in co-op.
     pub(crate) paddle_top: Option<EntityId>,
+    /// Commanded horizontal paddle targets, including travel a fixed step has not consumed yet.
+    pub(crate) paddle_targets_x: [f32; 2],
+    /// Body positions observed at those commands; a mismatch adopts an external body move.
+    pub(crate) paddle_body_positions_x: [f32; 2],
     /// The tong drawn on Player 1's paddle: art only, placed on the body every frame.
     pub(crate) tong: Option<EntityId>,
     /// The tong drawn on Player 2's paddle. Present only in co-op.
@@ -313,6 +317,8 @@ impl Default for BreakoutGame {
             sheets: Sheets::default(),
             paddle: None,
             paddle_top: None,
+            paddle_targets_x: [0.0; 2],
+            paddle_body_positions_x: [0.0; 2],
             tong: None,
             tong_top: None,
             tongs: DEFAULT_TONGS,

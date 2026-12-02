@@ -229,7 +229,7 @@ harmony tests in `src/music_movement_tests.rs`.
 - Website release bundles use game `/games/food-pyramid/v8/` and editor
   `/playground/breakout/v7/`. The matching site content and bundles
   are prepared in `insiculous_web`; its dev/main merges deploy staging/production.
-  Preserve previous version directories. The four-place checklists in
+  Keep only the current version on the site; older releases live in Git history. The four-place checklists in
   `src/web_entry.rs` must agree for every later release.
 - Dr. Maxwell's future clear cameo remains `breakout#3`'s and uses `clear`.
 

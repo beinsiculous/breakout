@@ -72,7 +72,7 @@ This is a single-crate game (`insiculous_breakout`) built on the in-house `insic
 - `src/title_screen_tests.rs` (2) — the synced title art and the menu fit the window with the menu under the art's content; the art draws on the title screen only, and again on returning to it
 - `src/achievements.rs` (5), `src/power_ups.rs` (2), `src/gameplay/paddles.rs` (3 — the machine moves only from rest, a facing waits out a scowl, the dead zone and the field side)
 
-`src/test_support.rs` holds the shared fixtures: the sheets read back through the engine's GPU-free load path, the whole game driven through the engine's `GameHarness`, and the ball moves the jaw, flow and music tests share (`launch`, `place_ball`, `send_past_the_bottom`).
+`src/test_support.rs` holds the shared fixtures: the sheets read back through the engine's GPU-free load path, the whole game driven through the engine's `GameHarness`, and the ball moves the jaw, flow and music tests share (`launch`, `place_ball`, `send_past_the_bottom`). The jaw-specific fixtures live in `src/jaw_tests/support.rs`.
 
 **Paths:** assets and saves resolve through `engine_core::game_root!()` (exe directory if it contains `assets/`, else `CARGO_MANIFEST_DIR`), so `cargo run` works from any cwd. Achievements persist to `saves/breakout_achievements.json`, input bindings to `saves/input_settings.json`.
 

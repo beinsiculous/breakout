@@ -84,7 +84,7 @@ pub(crate) const COURT_EDGE: SheetSpec = SheetSpec {
 // --- the foods ----------------------------------------------------------------------
 
 /// The six food groups, one per row of the wall and tier of the pyramid.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub(crate) enum Food {
     Watermelon,
     Broccoli,

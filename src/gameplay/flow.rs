@@ -51,7 +51,7 @@ impl BreakoutGame {
 
     pub(super) fn check_win_condition(&mut self, ctx: &mut GameContext) {
         if !matches!(self.state, GameState::Playing | GameState::Serving) { return; }
-        if !self.bricks.is_empty() { return; }
+        if !match_bricks(ctx.world).is_empty() { return; }
 
         self.destroy_all_balls(ctx.world);
         self.destroy_all_pickups(ctx.world);
@@ -117,7 +117,7 @@ impl BreakoutGame {
         let entities = [self.tong, self.tong_top, self.ball].into_iter().flatten()
             .chain(self.extra_balls.iter().copied())
             .chain(self.wall_strips.iter().copied())
-            .chain(self.bricks.iter().map(|b| b.entity))
+            .chain(match_bricks(ctx.world))
             .chain(self.pickups.entities().collect::<Vec<_>>())
             .chain(self.transient_visuals.iter().copied())
             .collect::<Vec<_>>();

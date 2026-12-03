@@ -1,6 +1,8 @@
+use ecs::{ComponentMeta, DeriveComponentMeta, Pair};
 use engine_core::prelude::*;
+use serde::{Deserialize, Serialize};
 
-use crate::constants::{Food, FOODS};
+use crate::constants::{Food, BRICK_VALUE_STEP, FOODS};
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum GameState {
@@ -155,21 +157,47 @@ pub(crate) const BRICK_ARMOR_DAMAGED: &str = "armor_damaged";
 pub(crate) const CANDY_IDLE: &str = "idle";
 pub(crate) const CANDY_COLLECT: &str = "collect";
 
-/// A live brick: its entity, the food it is made of, the score it pays out when
-/// destroyed, remaining hits (armored bricks take several), and the candy it drops.
-pub(crate) struct Brick {
-    pub(crate) entity: EntityId,
+/// Authored payout, starting armor and candy drop. The match decrements hits on its own copy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, DeriveComponentMeta)]
+pub(crate) struct BrickState {
     pub(crate) value: u32,
-    pub(crate) food: Food,
-    /// Hits left to destroy it (1 = plain brick).
     pub(crate) hits_left: u32,
-    /// Candy dropped when destroyed, if any.
     pub(crate) drop: Option<PickupKind>,
+}
+
+impl Default for BrickState {
+    fn default() -> Self {
+        Self { value: BRICK_VALUE_STEP, hits_left: 1, drop: None }
+    }
+}
+
+/// Marks the match's copy of a brick and caches the burst colour's food tier.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, DeriveComponentMeta)]
+pub(crate) struct MatchBrick {
+    pub(crate) food: Food,
+}
+
+impl Default for MatchBrick {
+    fn default() -> Self {
+        Self { food: Food::Watermelon }
+    }
+}
+
+pub(crate) fn register_brick_components() {
+    ecs::register_components(|registry| {
+        registry.register::<BrickState>();
+        registry.register_transient::<MatchBrick>();
+    });
+}
+
+pub(crate) fn match_bricks(world: &World) -> Vec<EntityId> {
+    world.query_entities::<Pair<BrickState, MatchBrick>>()
 }
 
 /// Power-up candies dropped by special bricks (the insiculous trio: two
 /// base powers plus one that grants both).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub(crate) enum PickupKind {
     /// Grants an extra ball.
     Multiball,
@@ -256,7 +284,6 @@ pub struct BreakoutGame {
     /// Balls a chomp sent out, running faster until their next plain paddle hit or
     /// their loss.
     pub(crate) chomped: Vec<EntityId>,
-    pub(crate) bricks: Vec<Brick>,
     /// Index into the active roster (`levels::LEVELS` / `LEVELS_2P`) of the
     /// level being played. The scene is loaded fresh on every match start
     /// (missing file → generated grid).
@@ -326,7 +353,6 @@ impl Default for BreakoutGame {
             ball: None,
             extra_balls: Vec::new(),
             chomped: Vec::new(),
-            bricks: Vec::new(),
             selected_level: 0,
             mode: GameMode::SinglePlayer,
             serving_side: PaddleSide::Bottom,

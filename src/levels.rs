@@ -1,26 +1,16 @@
-//! Scene-driven brick layouts.
-//!
-//! The brick grid is authored in `<asset base>/scenes/level1.scene.ron`
-//! (editable in the engine editor) and instantiated at every match start.
-//! Every read goes through the configured asset base, so the same code
-//! reads the game dir natively and the VFS on the web. Bricks are
-//! identified by the `brick_r{row}_c{col}` naming convention; the row digit
-//! drives the score payout, which stays a game rule in Rust
-//! (`spawning::brick_value`). If the scene is missing or yields no bricks,
-//! the caller falls back to the generated grid in `spawning::spawn_bricks`.
+//! Read and instantiate the selected brick layout from the game's asset base.
 
-use std::collections::HashMap;
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use engine_core::prelude::*;
 
 use crate::constants::{food_for_row, Food, BRICK_ROWS, BRICK_VALUE_STEP};
 use crate::spawning::brick_value;
-use crate::types::{Brick, GameMode, PickupKind};
+use crate::types::{BrickState, GameMode, MatchBrick, PickupKind};
 
 /// A selectable level: display name, scene file, and the chaos mode it
-/// plays in. The layouts live in the scene files (editor-authorable); this
-/// table is deliberately a Rust const — breakout has no serde/ron deps.
+/// plays in. The layouts live in the scene files.
 pub(crate) struct LevelDef {
     pub(crate) title: &'static str,
     pub(crate) scene_file: &'static str,
@@ -181,43 +171,104 @@ pub(crate) fn brick_food(name: &str, sheet: Option<&str>) -> Food {
     food_for_row(row)
 }
 
-/// Build the game's `Brick` bookkeeping from a scene instance's named
-/// entities: every entity named `brick*` becomes a brick. Reads the world and
-/// writes nothing: the food comes from the entity's sheet (see `brick_food`),
-/// the armor and the drop from its `EntityTag` (see `parse_brick_tag`), and the
-/// frame it shows from its scene's `autoplay`.
-pub(crate) fn bricks_from_names(
-    named_entities: &HashMap<String, EntityId>,
-    world: &World,
-) -> Vec<Brick> {
-    named_entities
-        .iter()
-        .filter(|(name, _)| name.starts_with("brick"))
-        .map(|(name, &entity)| {
-            let spec = world
-                .get::<EntityTag>(entity)
-                .map(|t| parse_brick_tag(&t.0))
-                .unwrap_or_default();
-            let sheet = world
-                .get::<SpriteAnimation>(entity)
-                .and_then(|animation| animation.sheet.clone());
-            Brick {
-                entity,
-                value: brick_value_from_name(name),
-                food: brick_food(name, sheet.as_deref()),
-                hits_left: spec.hits,
-                drop: spec.drop,
-            }
-        })
-        .collect()
+/// The old name and tag encodings are accepted at the load boundary for legacy levels.
+fn legacy_brick(world: &World, entity: EntityId, name: &str) -> BrickState {
+    let spec = world.get::<EntityTag>(entity)
+        .map(|tag| parse_brick_tag(&tag.0))
+        .unwrap_or_default();
+    BrickState { value: brick_value_from_name(name), hits_left: spec.hits, drop: spec.drop }
 }
 
-/// Instantiate the level scene into the world and return the brick list.
+fn positive_dimension(value: f32) -> bool {
+    value.is_finite() && value > 0.0
+}
+
+fn valid_brick_shape(shape: &ColliderShape) -> bool {
+    match shape {
+        ColliderShape::Box { half_extents } => {
+            positive_dimension(half_extents.x) && positive_dimension(half_extents.y)
+        }
+        ColliderShape::Circle { radius } => positive_dimension(*radius),
+        ColliderShape::CapsuleX { half_height, radius }
+        | ColliderShape::CapsuleY { half_height, radius } => {
+            half_height.is_finite() && *half_height >= 0.0 && positive_dimension(*radius)
+        }
+        ColliderShape::Capsule { a, b, radius } => {
+            a.is_finite() && b.is_finite() && positive_dimension(*radius)
+        }
+        ColliderShape::Compound(parts) => !parts.is_empty() && parts.iter().all(valid_brick_shape),
+    }
+}
+
+fn validate_brick(world: &World, entity: EntityId, brick: BrickState) -> Result<(), String> {
+    let placed = world.get::<Transform2D>(entity).is_some_and(|transform| {
+        transform.position.is_finite() && transform.rotation.is_finite()
+    }) && world.get::<RigidBody>(entity).is_some_and(|body| body.body_type == RigidBodyType::Static);
+    let collides = world.get::<Collider>(entity).is_some_and(|collider| {
+        !collider.is_sensor
+            && collider.collision_groups != 0
+            && collider.collision_filter != 0
+            && collider.offset.is_finite()
+            && valid_brick_shape(&collider.shape.flattened())
+    });
+    if !placed || !collides || !(1..=9).contains(&brick.hits_left) {
+        let label = world.get::<Name>(entity).map_or("<unnamed>", |name| name.0.as_str());
+        return Err(format!("brick {label:?} needs a finite transform, a valid static colliding body and 1–9 hits"));
+    }
+    Ok(())
+}
+
+fn mark_scene_bricks(world: &mut World, entities: &[EntityId]) -> Result<(), String> {
+    let typed = entities.iter().any(|&entity| world.get::<BrickState>(entity).is_some());
+    let mut found_brick = false;
+    for &entity in entities {
+        let name = world.get::<Name>(entity).map(|name| name.0.as_str());
+        let legacy_name = name.filter(|name| name.starts_with("brick"));
+        let sheet = world.get::<SpriteAnimation>(entity).and_then(|animation| animation.sheet.as_deref());
+        let food = match world.get::<BrickState>(entity).copied() {
+            Some(brick) => {
+                validate_brick(world, entity, brick)?;
+                sheet.and_then(Food::from_sheet_path).unwrap_or(Food::Watermelon)
+            }
+            None if typed => {
+                if let Some(name) = legacy_name.filter(|_| world.get::<Collider>(entity).is_some()) {
+                    return Err(format!("brick {name:?} is missing BrickState in a typed level"));
+                }
+                continue;
+            }
+            None => {
+                let Some(name) = legacy_name else { continue };
+                let brick = legacy_brick(world, entity, name);
+                let food = brick_food(name, sheet);
+                world.add_component(&entity, brick).map_err(|error| error.to_string())?;
+                food
+            }
+        };
+        world.add_component(&entity, MatchBrick { food }).map_err(|error| error.to_string())?;
+        found_brick = true;
+    }
+    if !found_brick {
+        return Err("level scene has no bricks".into());
+    }
+    Ok(())
+}
+
+/// Instantiate one level. The loader creates ECS entities before all its checks finish.
+/// Roll back the new IDs on failure, before the next physics step can register them.
 pub(crate) fn spawn_bricks_from_scene(
     data: &SceneData,
     world: &mut World,
-    assets: &mut AssetManager,
-) -> Result<Vec<Brick>, SceneLoadError> {
-    let instance = SceneLoader::instantiate(data, world, assets)?;
-    Ok(bricks_from_names(&instance.named_entities, world))
+    assets: &mut impl engine_core::TextureResolver,
+) -> Result<(), String> {
+    let existing: HashSet<_> = world.entity_ids().collect();
+    let result = SceneLoader::instantiate(data, world, assets)
+        .map_err(|error| error.to_string())
+        .and_then(|instance| mark_scene_bricks(world, &instance.entities));
+    if result.is_err() {
+        let introduced: Vec<_> = world.entity_ids().filter(|entity| !existing.contains(entity)).collect();
+        for entity in introduced {
+            let _ = world.remove_entity(&entity);
+        }
+    }
+    result
 }

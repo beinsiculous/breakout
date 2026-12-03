@@ -49,17 +49,18 @@ pub(crate) fn brick_hit_outcome(hits_left: u32, wrecking_active: bool) -> BrickH
     }
 }
 
-/// The bricks this frame's started contacts touched, by their index in `bricks`, each
-/// once however many balls touched it, in **descending** index: the order the hits are
-/// resolved in, so a removal never shifts a lower index, and the order the `brick` and
-/// `armor` triggers go out in.
-pub(crate) fn bricks_hit_this_frame(collisions: &[CollisionData], balls: &[EntityId], bricks: &[Brick]) -> Vec<usize> {
-    let mut hit: Vec<usize> = Vec::new();
-    for collision in collisions {
-        if !collision.event.started { continue; }
-        for (index, brick) in bricks.iter().enumerate() {
-            if balls.iter().any(|&ball| collision.event.involves(ball, brick.entity)) {
-                hit.push(index);
+/// Resolve each live brick once, in reverse spawn order. The contact list itself
+/// survives deduplication so every ball can reflect when a shared brick breaks.
+pub(crate) fn bricks_hit_this_frame(
+    world: &World,
+    collisions: &[CollisionData],
+    balls: &[EntityId],
+) -> Vec<EntityId> {
+    let mut hit = Vec::new();
+    for collision in collisions.iter().filter(|collision| collision.event.started) {
+        for brick in balls.iter().filter_map(|&ball| collision.event.other(ball)) {
+            if world.get::<BrickState>(brick).is_some() && world.get::<MatchBrick>(brick).is_some() {
+                hit.push(brick);
             }
         }
     }
@@ -74,19 +75,21 @@ impl BreakoutGame {
     /// destroyed bricks score, grow the combo, and may drop a pickup.
     pub(super) fn check_brick_hits(&mut self, ctx: &mut GameContext, collisions: &[CollisionData]) {
         let all_balls = self.all_balls();
-        let hit = bricks_hit_this_frame(collisions, &all_balls, &self.bricks);
+        let hit = bricks_hit_this_frame(ctx.world, collisions, &all_balls);
         if hit.is_empty() { return; }
 
         let wrecking_active = self.wrecking_active();
         let theme = theme_for(self.chaos_mode);
-        for i in hit {
-            match brick_hit_outcome(self.bricks[i].hits_left, wrecking_active) {
+        for entity in hit {
+            let Some(brick) = ctx.world.get_mut::<BrickState>(entity) else { continue };
+            match brick_hit_outcome(brick.hits_left, wrecking_active) {
                 BrickHitOutcome::Damaged { hits_left } => {
-                    self.bricks[i].hits_left = hits_left;
-                    let entity = self.bricks[i].entity;
+                    brick.hits_left = hits_left;
                     // The foil tears when one hit is left.
                     if hits_left == 1 {
-                        if let Some(animation) = ctx.world.get_mut::<SpriteAnimation>(entity) {
+                        if let Some(animation) = ctx.world.get_mut::<SpriteAnimation>(entity)
+                            .filter(|animation| animation.has_clip(BRICK_ARMOR_DAMAGED))
+                        {
                             let _ = animation.play(BRICK_ARMOR_DAMAGED);
                         }
                     }
@@ -99,13 +102,13 @@ impl BreakoutGame {
                     self.music.armor(ctx, entity);
                 }
                 BrickHitOutcome::Destroyed => {
-                    let brick = self.bricks.remove(i);
-                    self.score += brick.value;
+                    let brick = *brick;
+                    self.score = self.score.saturating_add(brick.value);
                     self.combo += 1;
                     if self.combo == COMBO_TARGET {
                         ctx.achievements.unlock(crate::achievements::COMBO_VOLLEY);
                     }
-                    self.destroy_brick_entity(ctx, collisions, &all_balls, &brick, &theme);
+                    self.destroy_brick_entity(ctx, collisions, &all_balls, entity, brick.drop, &theme);
                 }
             }
         }
@@ -119,16 +122,17 @@ impl BreakoutGame {
         ctx: &mut GameContext,
         collisions: &[CollisionData],
         all_balls: &[EntityId],
-        brick: &Brick,
+        entity: EntityId,
+        drop: Option<PickupKind>,
         theme: &ChaosTheme,
     ) {
-        if let Some(pos) = entity_position(ctx.world, brick.entity) {
+        if let Some(pos) = entity_position(ctx.world, entity) {
             // Destroying the brick cancels rapier's contact impulse, so
             // reflect every ball that hit it ourselves (see
             // brick_bounce_velocity for why corner/gap hits need this).
             for &ball in all_balls {
                 let hit_this = collisions.iter()
-                    .any(|c| c.event.started && c.event.involves(ball, brick.entity));
+                    .any(|c| c.event.started && c.event.involves(ball, entity));
                 if !hit_this { continue; }
                 if let (Some(ball_pos), Some((vel, _))) =
                     (entity_position(ctx.world, ball), self.physics.get_body_velocity(ball))
@@ -140,15 +144,17 @@ impl BreakoutGame {
                 }
             }
 
-            let burst_color = brick.food.spec().burst_color;
+            let food = ctx.world.get::<MatchBrick>(entity)
+                .map_or(Food::Watermelon, |brick| brick.food);
+            let burst_color = food.spec().burst_color;
             ctx.particles.spawn_burst(pos, &effects::brick_burst(burst_color, theme, self.sheets.white));
             ripple_grid(ctx.world, pos, GRID_IMPULSE_BRICK_DESTROY_STRENGTH, GRID_IMPULSE_BRICK_DESTROY_RADIUS);
             self.music.brick(ctx);
 
-            if let Some(kind) = brick.drop {
+            if let Some(kind) = drop {
                 self.spawn_pickup(ctx.world, kind, pos);
             }
         }
-        self.physics.destroy_entity(ctx.world, brick.entity);
+        self.physics.destroy_entity(ctx.world, entity);
     }
 }

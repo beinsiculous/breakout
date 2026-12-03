@@ -254,14 +254,17 @@ fn every_shipped_level_spawns_its_bricks_on_the_loaded_food_sheets() {
         for level in 0..crate::levels::roster(mode).len() {
             let harness = harness(mode, level);
             let game = harness.game();
-            assert!(!game.bricks.is_empty());
-            for brick in &game.bricks {
-                let world = harness.world();
-                let sprite = world.get::<Sprite>(brick.entity).expect("sprite");
-                assert_eq!(sprite.texture_handle, game.sheets.food(brick.food).texture.id);
-                let clip = world.get::<SpriteAnimation>(brick.entity).and_then(|a| a.current_clip.clone());
+            let world = harness.world();
+            let bricks = match_bricks(world);
+            assert!(!bricks.is_empty());
+            for entity in bricks {
+                let brick = world.get::<BrickState>(entity).unwrap();
+                let food = world.get::<MatchBrick>(entity).unwrap().food;
+                let sprite = world.get::<Sprite>(entity).expect("sprite");
+                assert_eq!(sprite.texture_handle, game.sheets.food(food).texture.id);
+                let clip = world.get::<SpriteAnimation>(entity).and_then(|a| a.current_clip.as_deref());
                 let wanted = if brick.hits_left > 1 { BRICK_ARMORED } else { BRICK_INTACT };
-                assert_eq!(clip.as_deref(), Some(wanted), "{mode:?} level {level}");
+                assert_eq!(clip, Some(wanted), "{mode:?} level {level}");
             }
         }
     }
@@ -276,10 +279,10 @@ fn every_shipped_levels_bricks_load_drawn_at_their_cell_and_collide_on_it() {
         for level in 0..crate::levels::roster(mode).len() {
             let harness = harness(mode, level);
             let world = harness.world();
-            for brick in &harness.game().bricks {
-                let scale = world.get::<Transform2D>(brick.entity).expect("transform").scale;
+            for entity in match_bricks(world) {
+                let scale = world.get::<Transform2D>(entity).expect("transform").scale;
                 assert_eq!(scale, cell_scale, "{mode:?} level {level}: the prefab's (0.8, 0.4)");
-                let shape = world.get::<Collider>(brick.entity).map(|collider| collider.shape.clone());
+                let shape = world.get::<Collider>(entity).map(|collider| collider.shape.clone());
                 assert_eq!(
                     shape,
                     Some(ColliderShape::Box { half_extents: scale * RENDER_UNIT / 2.0 }),
@@ -339,4 +342,38 @@ fn two_candies_caught_in_one_frame_each_unwrap_their_own_kind_where_they_were() 
         assert_eq!(sheet.as_deref(), Some(wanted), "the unwrap at x {x} plays its own candy's sheet");
         assert!((x.abs() - 20.0).abs() < POSITION_TOLERANCE, "where its candy was: {x}");
     }
+}
+
+
+#[test]
+fn restarting_replaces_match_bricks_but_stop_restores_the_open_editor_brick() {
+    let mut harness = title_harness();
+    let authored = harness.context(|_, ctx| {
+        ctx.world.spawn()
+            .with(Transform2D::new(Vec2::new(0.0, 130.0)))
+            .with(BrickState { value: 310, hits_left: 3, drop: Some(PickupKind::Insiculous) })
+            .with(Sprite::new(0))
+            .with(RigidBody::new_static())
+            .with(Collider::box_collider(BRICK_CELL.x, BRICK_CELL.y))
+            .id()
+    });
+    let editor_snapshot = editor::world_snapshot::WorldSnapshot::capture(harness.world());
+    start_match(&mut harness, GameMode::SinglePlayer, 0);
+    let first_match = match_bricks(harness.world());
+    assert_eq!(first_match.len(), BRICK_ROWS * BRICK_COLS);
+    assert_eq!(harness.world().get::<Collider>(authored).unwrap().collision_groups, 0);
+    assert!(!harness.world().get::<Sprite>(authored).unwrap().visible);
+
+    start_match(&mut harness, GameMode::TwoPlayerCoop, 0);
+    assert_eq!(match_bricks(harness.world()).len(), BRICK_ROWS * BRICK_COLS);
+    for brick in first_match {
+        assert!(harness.world().get::<BrickState>(brick).is_none());
+    }
+    assert_eq!(harness.world().get::<BrickState>(authored).unwrap().value, 310);
+
+    harness.context(|_, ctx| editor_snapshot.restore(ctx.world));
+    assert!(match_bricks(harness.world()).is_empty());
+    assert_eq!(harness.world().get::<Collider>(authored).unwrap().collision_groups, u32::MAX);
+    assert!(harness.world().get::<Sprite>(authored).unwrap().visible);
+    assert_eq!(harness.world().get::<BrickState>(authored).unwrap().hits_left, 3);
 }

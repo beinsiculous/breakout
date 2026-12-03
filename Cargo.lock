@@ -1230,12 +1230,15 @@ dependencies = [
 name = "insiculous_breakout"
 version = "0.1.0"
 dependencies = [
+ "ecs",
  "editor",
  "editor_integration",
  "engine_core",
  "glam",
  "log",
  "music_midi",
+ "serde",
+ "serde_json",
  "wasm-bindgen",
  "wasm-bindgen-futures",
 ]

@@ -85,6 +85,8 @@ impl Game for BreakoutGame {
     }
 
     fn init(&mut self, ctx: &mut GameContext) {
+        register_brick_components();
+
         // Resolve against the configured asset base so the same relative
         // path works natively (game dir) and on the web (VFS keys).
         let font_path = std::path::Path::new(ctx.assets.base_path()).join("fonts/font.ttf");

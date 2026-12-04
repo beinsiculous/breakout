@@ -25,7 +25,7 @@ pub(crate) const MENU_BINDING: &str = "menu";
 /// zero pulses on the bars only.
 pub(crate) const BEAT_PULSE_FRACTION: f32 = 0.25;
 /// The pause menu's footer: the engine's, plus that a move plays.
-pub(crate) const PAUSE_HINT: &str = "ESC resumes - SPACE/ENTER or click confirms - move to jam";
+pub(crate) const PAUSE_HINT: &str = "Esc resumes · Enter/Space/click selects · move to jam";
 
 /// What the game itself sent, beside the conductor's counters: what a listener's ear is
 /// checked against. The jam and the pulse are counted by `GameMusic`.

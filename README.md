@@ -14,7 +14,7 @@ checkouts side by side:
 ```bash
 cargo run                     # play the game
 cargo run --features editor   # run the game inside the engine's visual editor
-cargo test                    # 74 headless tests
+cargo test                    # headless tests
 ```
 
 Assets and saves resolve relative to the executable (falling back to the crate
@@ -66,9 +66,9 @@ The second entry in the engine's 20-games challenge (after Pong). New
 patterns exercised here:
 
 - **Scene-authored levels** — brick layouts live in editor-editable RON
-  scenes; names (`brick_r{row}_c{col}`) drive scoring and `EntityTag`
-  tokens (`armored{N}`, `drop_*`) drive behavior, with a generated-grid
-  fallback if a scene is missing.
+  scenes. Each `BrickState` component holds the score, armor and candy drop.
+  Edit the RON and use Breakout's editor to open or save the level. Missing or
+  invalid scenes fall back to a generated grid.
 - **Dynamic entity despawning from collision events** — bricks are static
   bodies destroyed the frame a ball touches them, with score/combo payout
   (and a game-side bounce fix, since destroying a body cancels rapier's
@@ -100,10 +100,10 @@ The same build runs in the browser at [beinsiculous.com/playground/food-pyramid/
 src/
 ├── main.rs           # Game trait impl, window/config setup, editor wiring
 ├── constants.rs      # The sheets, the six foods, all tuning values, draw depths
-├── types.rs          # BreakoutGame state, Sheets, GameState, Facing, clip names, Brick
+├── types.rs          # BreakoutGame state, Sheets, GameState, Facing, clip names, BrickState
 ├── spawning.rs       # Entity creation (paddles and tongs, ball, walls and strips,
 │                     #   counter, backdrop, one-shots, fallback grid)
-├── levels.rs         # Level rosters, scene loading, brick name/tag parsing
+├── levels.rs         # Level rosters, scene loading, legacy brick conversion
 ├── gameplay/         # Match loop: mod (orchestration+pause), paddles, balls,
 │                     #   bricks (brick_bounce_velocity), flow
 ├── power_ups.rs      # What Multiball / Wrecking / Insiculous pickups do
@@ -118,7 +118,7 @@ src/
 └── test_support.rs   # Shared fixtures: synced sheets, the harness
 assets/scenes/        # level1-4 + level1-4_2p scene RON files
 assets/sprites/       # Synced art: sync.list and its PNG + .sheet.ron copies
-scripts/regenerate_levels.py  # One-off generator of the eight scenes (--check)
+scripts/regenerate_levels.py  # Normalizer for the eight stock scenes (--check)
 ```
 
 ## The Deion Pivot: The Food Pyramid

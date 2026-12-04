@@ -292,8 +292,7 @@ pub(crate) fn brick_value(row: usize) -> u32 {
 /// Spawn the full brick grid: `BRICK_ROWS` rows of `BRICK_COLS` food bricks, each row
 /// its tier's food, with row Y positions supplied by `row_y`. Each brick's collider is
 /// its whole cell, and its sprite is that cell playing `intact`.
-fn spawn_brick_grid(world: &mut World, sheets: &Sheets, row_y: impl Fn(usize) -> f32) -> Vec<Brick> {
-    let mut bricks = Vec::with_capacity(BRICK_ROWS * BRICK_COLS);
+fn spawn_brick_grid(world: &mut World, sheets: &Sheets, row_y: impl Fn(usize) -> f32) {
     for row in 0..BRICK_ROWS {
         let food = food_for_row(row);
         let spec = food.spec();
@@ -301,8 +300,10 @@ fn spawn_brick_grid(world: &mut World, sheets: &Sheets, row_y: impl Fn(usize) ->
             let pos = Vec2::new(brick_x(col), row_y(row));
             let (sprite, mut animation) = art_components(sheets.food(food), &spec.sheet, spec.depth);
             let _ = animation.play(BRICK_INTACT);
-            let entity = world.spawn()
+            world.spawn()
                 .with(Name::new(format!("brick_r{row}_c{col}")))
+                .with(BrickState { value: brick_value(row), ..BrickState::default() })
+                .with(MatchBrick { food })
                 .with(Transform2D::from_parts(pos, 0.0, spec.sheet.scale()))
                 .with(sprite)
                 .with(animation)
@@ -311,19 +312,17 @@ fn spawn_brick_grid(world: &mut World, sheets: &Sheets, row_y: impl Fn(usize) ->
                     .with_friction(0.0)
                     .with_restitution(1.0))
                 .id();
-            bricks.push(Brick { entity, value: brick_value(row), food, hits_left: 1, drop: None });
         }
     }
-    bricks
 }
 
 /// Solo fallback grid in the classic upper region.
-pub(crate) fn spawn_bricks(world: &mut World, sheets: &Sheets) -> Vec<Brick> {
+pub(crate) fn spawn_bricks(world: &mut World, sheets: &Sheets) {
     spawn_brick_grid(world, sheets, brick_y)
 }
 
 /// Co-op fallback grid centered on the middle band, between the paddles.
-pub(crate) fn spawn_bricks_2p(world: &mut World, sheets: &Sheets) -> Vec<Brick> {
+pub(crate) fn spawn_bricks_2p(world: &mut World, sheets: &Sheets) {
     spawn_brick_grid(world, sheets, brick_y_2p)
 }
 
@@ -360,10 +359,14 @@ mod tests {
     #[test]
     fn brick_grid_spawns_every_tier_of_the_pyramid() {
         let mut world = World::new();
-        let bricks = spawn_bricks(&mut world, &Sheets::default());
+        spawn_bricks(&mut world, &Sheets::default());
+        let mut bricks = match_bricks(&world);
+        bricks.sort_unstable();
         assert_eq!(bricks.len(), BRICK_ROWS * BRICK_COLS);
-        for (index, brick) in bricks.iter().enumerate() {
-            assert_eq!(brick.food, food_for_row(index / BRICK_COLS), "row {}", index / BRICK_COLS);
+        for (index, entity) in bricks.into_iter().enumerate() {
+            let row = index / BRICK_COLS;
+            assert_eq!(world.get::<MatchBrick>(entity).unwrap().food, food_for_row(row));
+            assert_eq!(world.get::<BrickState>(entity).unwrap().value, brick_value(row));
         }
     }
 

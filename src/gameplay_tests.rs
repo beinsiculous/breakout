@@ -261,7 +261,9 @@ fn ball_reflects_off_every_brick_it_destroys() {
     // Bottom wall stands in for the paddle so the rally never ends.
     spawn_wall(&mut world, Vec2::new(0.0, -top_y), WIN_W, WALL_THICKNESS);
 
-    let mut bricks = crate::spawning::spawn_bricks(&mut world, &crate::types::Sheets::default());
+    crate::spawning::spawn_bricks(&mut world, &crate::types::Sheets::default());
+    let mut bricks = crate::types::match_bricks(&world);
+    bricks.sort_unstable();
 
     // Ball exactly as spawn_ball builds it.
     let ball = world.spawn()
@@ -296,12 +298,12 @@ fn ball_reflects_off_every_brick_it_destroys() {
         }
 
         // check_brick_hits equivalent (destroy + brick_bounce_velocity)
-        bricks.retain(|brick| {
+        bricks.retain(|&brick| {
             let hit = collisions.iter()
-                .any(|c| c.event.started && c.event.involves(ball, brick.entity));
+                .any(|c| c.event.started && c.event.involves(ball, brick));
             if hit {
                 destroyed += 1;
-                let brick_pos = world.get::<Transform2D>(brick.entity)
+                let brick_pos = world.get::<Transform2D>(brick)
                     .map(|t| t.position)
                     .expect("brick has a transform");
                 if let (Some(ball_pos), Some((vel, _))) = (
@@ -324,7 +326,7 @@ fn ball_reflects_off_every_brick_it_destroys() {
                         ploughs += 1;
                     }
                 }
-                physics.destroy_entity(&mut world, brick.entity);
+                physics.destroy_entity(&mut world, brick);
             }
             !hit
         });

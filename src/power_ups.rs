@@ -244,9 +244,11 @@ impl BreakoutGame {
     /// the animation's frames, so the two never fight.
     pub(crate) fn pulse_drop_bricks(&self, world: &mut World) {
         let glow = 1.2 + 0.6 * (self.frame_count as f32 * 0.12).sin();
-        for brick in self.bricks.iter().filter(|b| b.drop.is_some()) {
-            if let Some(s) = world.get_mut::<Sprite>(brick.entity) {
-                s.emissive = glow;
+        for entity in match_bricks(world) {
+            if world.get::<BrickState>(entity).is_some_and(|brick| brick.drop.is_some()) {
+                if let Some(sprite) = world.get_mut::<Sprite>(entity) {
+                    sprite.emissive = glow;
+                }
             }
         }
     }

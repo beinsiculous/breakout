@@ -69,25 +69,24 @@ fn a_ball(harness: &mut GameHarness<BreakoutGame>) -> EntityId {
     ball
 }
 
-/// The bottom row's bricks, by index into the game's list, lowest x first: nothing lies
-/// below them, so a ball can be put against one from underneath.
-fn bottom_row(harness: &GameHarness<BreakoutGame>) -> Vec<usize> {
-    let game = harness.game();
-    let y_of = |index: usize| position_of(harness.world(), game.bricks[index].entity).y;
-    let lowest = (0..game.bricks.len()).map(y_of).fold(f32::INFINITY, f32::min);
-    let mut row: Vec<usize> = (0..game.bricks.len()).filter(|&index| y_of(index) == lowest).collect();
-    row.sort_by(|left, right| {
-        let x = |index: usize| position_of(harness.world(), game.bricks[index].entity).x;
-        x(*left).total_cmp(&x(*right))
-    });
-    row
+/// The bottom row's bricks from left to right, where a ball can approach from below.
+fn bottom_row(harness: &GameHarness<BreakoutGame>) -> Vec<EntityId> {
+    let world = harness.world();
+    let mut bricks = match_bricks(world);
+    let lowest = bricks.iter().map(|&brick| position_of(world, brick).y).fold(f32::INFINITY, f32::min);
+    bricks.retain(|&brick| position_of(world, brick).y == lowest);
+    bricks.sort_by(|&left, &right| position_of(world, left).x.total_cmp(&position_of(world, right).x));
+    bricks
 }
 
-/// Put `ball` 3 px under the brick at `index`, moving up, so the contact starts on the
-/// next physics step: a ball placed already overlapping a static brick starts no contact.
-fn against_brick(harness: &mut GameHarness<BreakoutGame>, ball: EntityId, index: usize) {
-    let brick = position_of(harness.world(), harness.game().bricks[index].entity);
-    let at = brick - Vec2::new(0.0, BRICK_CELL.y / 2.0 + BALL_RADIUS + 3.0);
+/// Put the ball just below the brick so contact starts during the next physics step.
+fn against_brick(harness: &mut GameHarness<BreakoutGame>, ball: EntityId, brick: EntityId) {
+    against_brick_at_offset(harness, ball, brick, 0.0);
+}
+
+fn against_brick_at_offset(harness: &mut GameHarness<BreakoutGame>, ball: EntityId, brick: EntityId, x: f32) {
+    let brick = position_of(harness.world(), brick);
+    let at = brick + Vec2::new(x, -(BRICK_CELL.y / 2.0 + BALL_RADIUS + 3.0));
     harness.context(|game, _| {
         game.physics.reset_body(ball, at);
         game.physics.set_velocity(ball, Vec2::new(0.0, BALL_SPEED), 0.0);
@@ -173,24 +172,23 @@ fn a_destroyed_brick_rings_on_the_games_source_and_a_foil_bricks_note_ends_with_
     let ball = a_ball(&mut harness);
     let accepted = conductor(&harness).accepted_triggers;
 
-    let plain = harness.game().bricks[row[0]].entity;
-    against_brick(&mut harness, ball, row[0]);
+    let plain = row[0];
+    against_brick(&mut harness, ball, plain);
     assert_eq!(next_trace(&mut harness), ["brick"]);
     settle(&mut harness);
     assert_eq!(conductor(&harness).accepted_triggers, accepted + 1);
     assert_eq!(harness.sound_sources().source_of(plain), None, "the brick had no source of its own");
     assert_eq!(conductor(&harness).live_sources, 1, "the game's source, which the tail does not end");
 
-    let foil_index = bottom_row(&harness)[0];
-    let foil = harness.game().bricks[foil_index].entity;
-    harness.context(|game, _| game.bricks[foil_index].hits_left = 2);
-    against_brick(&mut harness, ball, foil_index);
+    let foil = bottom_row(&harness)[0];
+    harness.context(|_, ctx| ctx.world.get_mut::<BrickState>(foil).unwrap().hits_left = 2);
+    against_brick(&mut harness, ball, foil);
     assert_eq!(next_trace(&mut harness), ["armor"]);
     settle(&mut harness);
     assert_eq!(conductor(&harness).accepted_triggers, accepted + 2);
     assert!(harness.sound_sources().source_of(foil).is_some(), "the survivor's note is on its own source");
-    let foil_index = harness.game().bricks.iter().position(|brick| brick.entity == foil).expect("it survived");
-    against_brick(&mut harness, ball, foil_index);
+    assert!(harness.world().get::<BrickState>(foil).is_some());
+    against_brick(&mut harness, ball, foil);
     assert_eq!(next_trace(&mut harness), ["brick"]);
     assert_eq!(harness.sound_sources().source_of(foil), None, "its death ends its source in that tail");
     assert_eq!(harness.game().music.counts.armor_hits, 1);
@@ -229,28 +227,54 @@ fn a_lost_ball_is_one_trigger() {
 }
 
 #[test]
-fn two_bricks_hit_in_one_frame_resolve_and_trigger_in_descending_index() {
+fn two_bricks_hit_in_one_frame_resolve_and_trigger_in_descending_entity_order() {
     let mut harness = in_play();
     let row = bottom_row(&harness);
     let (low, high) = (row[0].min(row[2]), row[0].max(row[2]));
     let (first, second) = (a_ball(&mut harness), a_ball(&mut harness));
-    harness.context(|game, _| game.bricks[low].hits_left = 2);
+    harness.context(|_, ctx| ctx.world.get_mut::<BrickState>(low).unwrap().hits_left = 2);
     against_brick(&mut harness, first, low);
     against_brick(&mut harness, second, high);
-    assert_eq!(next_trace(&mut harness), ["brick", "armor"], "the higher index, plain, before the lower, foil");
+    assert_eq!(next_trace(&mut harness), ["brick", "armor"], "the later-spawned plain brick before the earlier foil brick");
 }
 
 #[test]
-fn the_bricks_a_frame_hit_are_each_listed_once_in_descending_index() {
+fn the_bricks_a_frame_hit_are_each_listed_once_in_descending_entity_order() {
     let harness = harness(GameMode::SinglePlayer, CLASSIC);
-    let bricks = &harness.game().bricks[..3];
+    let mut bricks = match_bricks(harness.world());
+    bricks.sort_unstable();
     let (first, second) = (EntityId::new(), EntityId::new());
     let contact = |ball: EntityId, brick: usize, started: bool| CollisionData {
-        event: CollisionEvent { entity_a: ball, entity_b: bricks[brick].entity, started, stopped: !started },
+        event: CollisionEvent { entity_a: ball, entity_b: bricks[brick], started, stopped: !started },
         contacts: Vec::new(),
     };
     let collisions = [contact(first, 0, true), contact(second, 2, true), contact(first, 2, true), contact(second, 1, false)];
-    assert_eq!(bricks_hit_this_frame(&collisions, &[first, second], bricks), [2, 0], "a contact that only stopped is no hit");
+    assert_eq!(bricks_hit_this_frame(harness.world(), &collisions, &[first, second]), [bricks[2], bricks[0]], "a contact that only stopped is no hit");
+}
+
+#[test]
+fn two_balls_break_one_brick_once_and_both_reflect() {
+    let mut harness = in_play();
+    let brick = bottom_row(&harness)[1];
+    let value = 317;
+    harness.context(|_, ctx| {
+        ctx.world.get_mut::<Name>(brick).unwrap().0 = "Renamed prize".into();
+        ctx.world.get_mut::<Transform2D>(brick).unwrap().position.y -= 44.0;
+        let state = ctx.world.get_mut::<BrickState>(brick).unwrap();
+        state.value = value;
+        state.drop = Some(PickupKind::Wrecking);
+    });
+    let (first, second) = (a_ball(&mut harness), a_ball(&mut harness));
+    against_brick_at_offset(&mut harness, first, brick, -20.0);
+    against_brick_at_offset(&mut harness, second, brick, 20.0);
+
+    assert_eq!(next_trace(&mut harness), ["brick"]);
+    assert_eq!(harness.game().score, value);
+    assert_eq!(harness.game().music.counts.bricks, 1);
+    assert_eq!(harness.game().pickups.entities().count(), 1);
+    for ball in [first, second] {
+        assert!(harness.game().physics.get_body_velocity(ball).unwrap().0.y < 0.0);
+    }
 }
 
 #[test]
@@ -268,14 +292,12 @@ fn the_last_brick_triggers_the_brick_then_the_clear_whose_chord_sounds_and_ends(
     let mut harness = in_play();
     let last = bottom_row(&harness)[0];
     harness.context(|game, ctx| {
-        let keep = game.bricks.remove(last);
-        for brick in game.bricks.drain(..) {
-            game.physics.destroy_entity(ctx.world, brick.entity);
+        for brick in match_bricks(ctx.world).into_iter().filter(|&brick| brick != last) {
+            game.physics.destroy_entity(ctx.world, brick);
         }
-        game.bricks.push(keep);
     });
     let ball = a_ball(&mut harness);
-    against_brick(&mut harness, ball, 0);
+    against_brick(&mut harness, ball, last);
     assert_eq!(next_trace(&mut harness), ["brick", "clear"], "the win is decided on the frame the last brick breaks");
     assert_eq!(harness.game().state, GameState::GameOver { won: true });
 }
@@ -287,8 +309,8 @@ fn a_cleared_board_is_one_accepted_trigger_whose_notes_are_held_and_then_release
     let before = conductor(&harness);
     assert_eq!(before.pending_events, 0, "nothing else has triggered");
     harness.context(|game, ctx| {
-        for brick in game.bricks.drain(..) {
-            game.physics.destroy_entity(ctx.world, brick.entity);
+        for brick in match_bricks(ctx.world) {
+            game.physics.destroy_entity(ctx.world, brick);
         }
     });
     harness.step(FRAME, &[]);

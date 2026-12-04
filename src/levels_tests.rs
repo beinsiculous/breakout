@@ -3,7 +3,6 @@
 //! Lives outside `levels.rs` so the roster tables and the test battery can
 //! both grow without crowding the 600-line file budget.
 
-use std::collections::HashMap;
 use std::path::PathBuf;
 
 use engine_core::prelude::*;
@@ -13,8 +12,12 @@ use crate::constants::{
     PADDLE_TOP_Y, PADDLE_Y, PLAYFIELD_HALF_W,
 };
 use crate::levels::*;
-use crate::spawning::{brick_value, brick_x, brick_y};
-use crate::types::{GameMode, PickupKind, BRICK_ARMORED, BRICK_INTACT};
+use crate::spawning::{brick_value, brick_x, brick_y, brick_y_2p};
+use crate::types::{
+    match_bricks, register_brick_components, BrickState, GameMode, MatchBrick, PickupKind,
+    BRICK_ARMORED, BRICK_INTACT,
+};
+use engine_core::test_support::{save_to_ron, StubResolver};
 
 fn manifest_scene_path() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/scenes/level1.scene.ron")
@@ -66,9 +69,9 @@ fn every_roster_level_parses_with_valid_bricks() {
                 .filter(|n| n.starts_with("brick"))
                 .collect();
             assert!(!brick_names.is_empty(), "{} has no bricks", def.scene_file);
-            for name in &brick_names {
-                brick_row_from_name(name)
-                    .unwrap_or_else(|| panic!("unparsable brick name {name} in {}", def.scene_file));
+            for entity in &scene.entities {
+                let state = authored_state(&effective_components(&scene, entity));
+                assert!((1..=9).contains(&state.hits_left), "{:?} in {}", entity.name, def.scene_file);
             }
         }
     }
@@ -135,31 +138,29 @@ fn shipped_level_has_full_brick_grid() {
 }
 
 #[test]
-fn shipped_level_positions_match_generated_grid() {
-    let scene = load_scene();
-    for entity in &scene.entities {
-        let name = entity.name.as_deref().expect("all level entities are named");
-        let row = brick_row_from_name(name).expect("brick name should parse");
-        let col: usize = name
-            .split("_c")
-            .nth(1)
-            .and_then(|s| s.parse().ok())
-            .expect("brick name has a column");
-
-        let transform = effective_components(&scene, entity)
-            .into_iter()
-            .find_map(|c| match c {
-                ComponentData::Transform2D { position, scale, .. } => Some((position, scale)),
-                _ => None,
-            })
-            .expect("brick has a Transform2D");
-
-        assert_eq!(transform.0, (brick_x(col), brick_y(row)), "position of {name}");
-        assert_eq!(
-            transform.1,
-            (BRICK_CELL.x / RENDER_UNIT, BRICK_CELL.y / RENDER_UNIT),
-            "scale of {name}: the cell drawn at 1x"
-        );
+fn each_stock_level_keeps_its_grid_coordinates_and_row_payouts() {
+    for mode in BOTH_MODES {
+        for def in roster(mode) {
+            let scene = load_roster_level(def);
+            for entity in &scene.entities {
+                let name = entity.name.as_deref().expect("stock grid labels");
+                let row = brick_row_from_name(name).expect("stock row label");
+                let (_, column) = name.rsplit_once("_c").expect("stock column label");
+                let column: usize = column.parse().expect("stock column number");
+                let expected_y = match mode {
+                    GameMode::SinglePlayer => brick_y(row),
+                    GameMode::TwoPlayerCoop => brick_y_2p(row),
+                };
+                let components = effective_components(&scene, entity);
+                let (position, scale) = components.iter().find_map(|component| match component {
+                    ComponentData::Transform2D { position, scale, .. } => Some((*position, *scale)),
+                    _ => None,
+                }).expect("brick has a transform");
+                assert_eq!(position, (brick_x(column), expected_y), "{name} in {}", def.scene_file);
+                assert_eq!(scale, (BRICK_CELL.x / RENDER_UNIT, BRICK_CELL.y / RENDER_UNIT));
+                assert_eq!(authored_state(&components).value, brick_value(row), "{name} in {}", def.scene_file);
+            }
+        }
     }
 }
 
@@ -217,11 +218,20 @@ fn plain_bricks_do_not_glow_and_the_grid_fits_between_the_walls() {
     }
 }
 
-/// A scene brick's sheet, tag, autoplay clip, sprite offset and depth.
+fn authored_state(components: &[ComponentData]) -> BrickState {
+    components.iter().find_map(|component| match component {
+        ComponentData::Dynamic { component_type, data } if component_type == "BrickState" => {
+            Some(serde_json::from_value(data.clone()).expect("valid authored BrickState"))
+        }
+        _ => None,
+    }).expect("stock brick has BrickState")
+}
+
+/// A scene brick's appearance and authored gameplay data.
 struct SceneBrick {
     name: String,
     sheet: Option<String>,
-    tag: Option<String>,
+    state: BrickState,
     autoplay: Option<String>,
     offset: (f32, f32),
     depth: f32,
@@ -249,14 +259,11 @@ fn scene_bricks(scene: &SceneData) -> Vec<SceneBrick> {
                     _ => None,
                 })
                 .expect("brick has a sprite");
-            let tag = components.iter().find_map(|c| match c {
-                ComponentData::EntityTag { tag } => Some(tag.clone()),
-                _ => None,
-            });
+            let state = authored_state(&components);
             SceneBrick {
                 name: entity.name.clone().expect("all level entities are named"),
                 sheet,
-                tag,
+                state,
                 autoplay,
                 offset,
                 depth,
@@ -288,74 +295,49 @@ fn every_shipped_brick_in_row_n_is_row_ns_food() {
     }
 }
 
-/// A shipped scene's file, its brick count, and how often each tag appears in it.
-type SceneBrickCensus = (&'static str, usize, &'static [(&'static str, usize)]);
-
-/// The re-skin moved the bricks, never added, lost or re-tagged one: each shipped
-/// scene's brick count and tag multiset are the four-level game's.
+/// One cell per original brick, read left to right from the top row. Digits are
+/// hit counts, M/W/I are one-hit candy bricks and w is a two-hit wrecking brick.
 #[test]
-fn every_shipped_scene_keeps_its_bricks_and_tags() {
-    let expected: [SceneBrickCensus; 8] = [
-        ("level1.scene.ron", 60, &[("drop_multiball", 1), ("armored2", 2)]),
-        ("level2.scene.ron", 51, &[("drop_multiball", 2), ("armored2", 21), ("armored3", 6)]),
-        (
-            "level3.scene.ron",
-            31,
-            &[("drop_multiball", 6), ("drop_wrecking", 3), ("armored2", 4), ("drop_insiculous", 1)],
-        ),
-        (
-            "level4.scene.ron",
-            54,
-            &[
-                ("drop_insiculous", 2),
-                ("armored3", 16),
-                ("armored2", 10),
-                ("armored2+drop_wrecking", 2),
-                ("drop_multiball", 3),
-                ("drop_wrecking", 1),
-            ],
-        ),
-        ("level1_2p.scene.ron", 60, &[("armored2", 8)]),
-        ("level2_2p.scene.ron", 60, &[("armored2", 16), ("armored3", 20)]),
-        (
-            "level3_2p.scene.ron",
-            60,
-            &[("drop_insiculous", 2), ("drop_multiball", 6), ("drop_wrecking", 2)],
-        ),
-        (
-            "level4_2p.scene.ron",
-            60,
-            &[
-                ("drop_multiball", 4),
-                ("armored2", 16),
-                ("armored2+drop_wrecking", 4),
-                ("armored3", 16),
-                ("drop_insiculous", 4),
-            ],
-        ),
+fn every_shipped_brick_keeps_its_armor_and_drop_at_the_original_cell() {
+    let expected = [
+        ("level1.scene.ron", ["1111111111", "1111111111", "1111M11111", "1111111111", "1111111111", "1111221111"]),
+        ("level1_2p.scene.ron", ["1111111111", "1111111111", "1112222111", "1112222111", "1111111111", "1111111111"]),
+        ("level2.scene.ron", ["1111111111", "111M11M111", "22.2222.22", "22.2222.22", "3331111333", "2.2.2.2.2."]),
+        ("level2_2p.scene.ron", ["1111111111", "1222222221", "3333333333", "3333333333", "1222222221", "1111111111"]),
+        ("level3.scene.ron", ["M.1.1.1.M.", ".W.1.1.W.1", "1.M.2.M.1.", ".1.2I2.1.1", "M.1.2.1.M.", ".1.1.W.1.1"]),
+        ("level3_2p.scene.ron", ["1111I11111", "11M1111M11", "M111W11111", "11111W111M", "11M1111M11", "11111I1111"]),
+        ("level4.scene.ron", ["1111II1111", "1111111111", "33.3333.33", "33.3333.33", "22.2222.22", "2wM1WM1wM2"]),
+        ("level4_2p.scene.ron", ["1111MM1111", "222w22w222", "3333II3333", "3333II3333", "222w22w222", "1111MM1111"]),
     ];
     let all_levels: Vec<&LevelDef> = BOTH_MODES.iter().flat_map(|&mode| roster(mode)).collect();
     assert_eq!(all_levels.len(), expected.len());
 
-    for (scene_file, count, tags) in expected {
-        let def = all_levels
-            .iter()
-            .find(|def| def.scene_file == scene_file)
-            .unwrap_or_else(|| panic!("{scene_file} is on a roster"));
+    for (scene_file, rows) in expected {
+        let def = all_levels.iter().find(|def| def.scene_file == scene_file).unwrap();
         let bricks = scene_bricks(&load_roster_level(def));
-        assert_eq!(bricks.len(), count, "{scene_file}'s brick count");
-
-        let mut found: HashMap<String, usize> = HashMap::new();
-        for brick in bricks.iter().filter_map(|brick| brick.tag.clone()) {
-            *found.entry(brick).or_default() += 1;
+        let mut found = [[b'.'; BRICK_COLS]; BRICK_ROWS];
+        for brick in bricks {
+            let row = brick_row_from_name(&brick.name).expect("stock row label");
+            let (_, column) = brick.name.rsplit_once("_c").expect("stock column label");
+            let column: usize = column.parse().expect("stock column number");
+            let code = match (brick.state.hits_left, brick.state.drop) {
+                (hits @ 1..=3, None) => b'0' + hits as u8,
+                (1, Some(PickupKind::Multiball)) => b'M',
+                (1, Some(PickupKind::Wrecking)) => b'W',
+                (1, Some(PickupKind::Insiculous)) => b'I',
+                (2, Some(PickupKind::Wrecking)) => b'w',
+                other => panic!("unexpected stock brick {other:?}"),
+            };
+            assert_eq!(found[row][column], b'.', "duplicate cell in {scene_file}: {}", brick.name);
+            found[row][column] = code;
         }
-        let wanted: HashMap<String, usize> =
-            tags.iter().map(|(tag, times)| (tag.to_string(), *times)).collect();
-        assert_eq!(found, wanted, "{scene_file}'s tags");
+        for (row, cells) in found.iter().enumerate() {
+            assert_eq!(std::str::from_utf8(cells).unwrap(), rows[row], "{scene_file} row {row}");
+        }
     }
 }
 
-/// Armor is foil from the first frame: every `armored{N}` brick autoplays the foil
+/// Armor is foil from the first frame: an armored brick autoplays the foil
 /// frame, and every other brick the bare food. The scene is the one mechanism —
 /// nothing at runtime sets the starting frame.
 #[test]
@@ -363,15 +345,15 @@ fn every_armored_brick_starts_in_foil_and_every_other_bare() {
     for mode in BOTH_MODES {
         for def in roster(mode) {
             for brick in scene_bricks(&load_roster_level(def)) {
-                let armored = brick.tag.as_deref().is_some_and(|tag| parse_brick_tag(tag).hits > 1);
+                let armored = brick.state.hits_left > 1;
                 let clip = if armored { BRICK_ARMORED } else { BRICK_INTACT };
                 assert_eq!(
                     brick.autoplay.as_deref(),
                     Some(clip),
-                    "{} in {} (tag {:?})",
+                    "{} in {} with {} hits",
                     brick.name,
                     def.scene_file,
-                    brick.tag
+                    brick.state.hits_left
                 );
             }
         }
@@ -451,36 +433,6 @@ fn parse_brick_tag_grammar_table() {
     );
 }
 
-/// Every EntityTag authored in a roster level must parse to a meaningful
-/// spec — a tag that parses to the plain-brick default is a typo.
-#[test]
-fn every_roster_level_tag_is_meaningful() {
-    for mode in BOTH_MODES {
-        let mut tagged_total = 0;
-        for def in roster(mode) {
-            let scene = load_roster_level(def);
-            for entity in &scene.entities {
-                let name = entity.name.as_deref().unwrap_or("<unnamed>");
-                for c in effective_components(&scene, entity) {
-                    if let ComponentData::EntityTag { tag } = c {
-                        assert_ne!(
-                            parse_brick_tag(&tag),
-                            BrickSpec::default(),
-                            "tag '{tag}' on {name} in {} means nothing",
-                            def.scene_file
-                        );
-                        tagged_total += 1;
-                    }
-                }
-            }
-        }
-        assert!(
-            tagged_total > 20,
-            "expected plenty of special bricks in the {mode:?} roster, got {tagged_total}"
-        );
-    }
-}
-
 /// Prize levels (index 2 and 3) must actually rain power-ups, in both
 /// rosters.
 #[test]
@@ -489,15 +441,7 @@ fn prize_levels_have_drop_bricks() {
         for i in [2usize, 3] {
             let def = &roster(mode)[i];
             let scene = load_roster_level(def);
-            let drops = scene
-                .entities
-                .iter()
-                .flat_map(|e| effective_components(&scene, e))
-                .filter_map(|c| match c {
-                    ComponentData::EntityTag { tag } => parse_brick_tag(&tag).drop,
-                    _ => None,
-                })
-                .count();
+            let drops = scene_bricks(&scene).iter().filter(|brick| brick.state.drop.is_some()).count();
             assert!(drops >= 4, "{} has only {drops} drop bricks", def.scene_file);
         }
     }
@@ -523,47 +467,92 @@ fn brick_value_from_name_maps_rows_and_defaults_minimum() {
 }
 
 #[test]
-fn bricks_from_names_builds_bookkeeping_from_world() {
+fn legacy_level_loads_its_original_score_armor_and_drop() {
+    let scene = SceneLoader::parse(r#"SceneData(name: "Old level", entities: [
+        EntityData(name: Some("brick_r1_c1"), components: [
+            SpriteAnimation(sheet: Some("sprites/ai_pyramid_cheese_wheel_64x32.png")),
+            EntityTag(tag: "armored3+drop_insiculous"),
+        ]),
+        EntityData(name: Some("decoration")),
+    ])"#).unwrap();
     let mut world = World::new();
-    let mut named = HashMap::new();
-
-    // A cheese wheel placed on the top row: the sheet, not the row, says what it is.
-    let brick = world.create_entity();
-    let animation = SpriteAnimation {
-        sheet: Some("sprites/ai_pyramid_cheese_wheel_64x32.png".to_string()),
-        ..SpriteAnimation::default()
-    };
-    world.add_component(&brick, animation).ok();
-    named.insert("brick_r0_c0".to_string(), brick);
-
-    // Non-brick entities are ignored
-    let paddle = world.create_entity();
-    named.insert("paddle".to_string(), paddle);
-
-    let bricks = bricks_from_names(&named, &world);
+    spawn_bricks_from_scene(&scene, &mut world, &mut StubResolver::default()).unwrap();
+    let bricks = match_bricks(&world);
     assert_eq!(bricks.len(), 1);
-    assert_eq!(bricks[0].entity, brick);
-    assert_eq!(bricks[0].value, brick_value(0));
-    assert_eq!(bricks[0].food, Food::CheeseWheel);
-    // Untagged brick gets the plain defaults
-    assert_eq!(bricks[0].hits_left, 1);
-    assert_eq!(bricks[0].drop, None);
+    assert_eq!(world.get::<BrickState>(bricks[0]), Some(&BrickState {
+        value: brick_value(1), hits_left: 3, drop: Some(PickupKind::Insiculous),
+    }));
+    assert_eq!(world.get::<MatchBrick>(bricks[0]).unwrap().food, Food::CheeseWheel);
 }
 
 #[test]
-fn bricks_from_names_reads_entity_tags() {
+fn a_renamed_and_moved_brick_retains_authored_state_when_saved_and_reloaded() {
+    register_brick_components();
     let mut world = World::new();
-    let mut named = HashMap::new();
+    for (name, position, drop) in [
+        (Some("The prize"), Vec2::new(37.0, -10.0), Some(PickupKind::Wrecking)),
+        (None, Vec2::new(111.0, 97.0), None),
+    ] {
+        let entity = world.spawn()
+            .with(Transform2D::new(position))
+            .with(BrickState { value: 370, hits_left: 3, drop })
+            .with(MatchBrick { food: Food::Donut })
+            .with(RigidBody::new_static())
+            .with(Collider::box_collider(BRICK_CELL.x, BRICK_CELL.y))
+            .id();
+        if let Some(name) = name {
+            world.add_component(&entity, Name::new(name)).unwrap();
+        }
+    }
+    let saved = save_to_ron(&world);
+    assert!(!saved.contains("MatchBrick"));
+    let scene = SceneLoader::parse(&saved).unwrap();
+    let mut reloaded = World::new();
+    spawn_bricks_from_scene(&scene, &mut reloaded, &mut StubResolver::default()).unwrap();
 
-    let brick = world.create_entity();
-    world.add_component(&brick, Sprite::new(0)).ok();
-    world
-        .add_component(&brick, EntityTag::new("armored3+drop_insiculous"))
-        .ok();
-    named.insert("brick_r1_c1".to_string(), brick);
+    let bricks = match_bricks(&reloaded);
+    assert_eq!(bricks.len(), 2);
+    for brick in bricks {
+        let name = reloaded.get::<Name>(brick).map(|name| name.0.as_str());
+        let (position, drop) = match name {
+            Some("The prize") => (Vec2::new(37.0, -10.0), Some(PickupKind::Wrecking)),
+            None => (Vec2::new(111.0, 97.0), None),
+            other => panic!("unexpected saved name {other:?}"),
+        };
+        assert_eq!(reloaded.get::<Transform2D>(brick).unwrap().position, position);
+        assert_eq!(reloaded.get::<BrickState>(brick), Some(&BrickState { value: 370, hits_left: 3, drop }));
+    }
+}
 
-    let bricks = bricks_from_names(&named, &world);
-    assert_eq!(bricks.len(), 1);
-    assert_eq!(bricks[0].hits_left, 3);
-    assert_eq!(bricks[0].drop, Some(PickupKind::Insiculous));
+#[test]
+fn bad_level_attempts_remove_only_the_entities_they_introduced() {
+    register_brick_components();
+    let mut world = World::new();
+    let existing = world.spawn().with(Name::new("Editor selection")).id();
+    let valid = r#"EntityData(name: Some("Valid"), components: [
+        Dynamic(type: "BrickState", data: {"value": 40, "hits_left": 2}),
+        Transform2D(), RigidBody(body_type: Static), Collider(shape: Box(half_extents: (32.0, 16.0))),
+    ])"#;
+    let fixtures = [
+        (r#"EntityData(name: Some("brick_r1_c1"), components: [Collider()])"#, "missing BrickState"),
+        (r#"EntityData(components: [Dynamic(type: "BrickState", data: {"value": 20, "hits_left": 2})])"#, "static colliding body"),
+        (r#"EntityData(components: [Dynamic(type: "BrickState", data: {"value": 20, "hits_left": "zero"})])"#, "Failed to load dynamic component"),
+        (
+            r#"EntityData(name: Some("Zero-size brick"), components: [
+                Dynamic(type: "BrickState", data: {"value": 20, "hits_left": 1}),
+                Transform2D(), RigidBody(body_type: Static), Collider(shape: Box(half_extents: (0.0, 0.0))),
+            ])"#,
+            "Zero-size brick",
+        ),
+    ];
+    for (invalid, diagnostic) in fixtures {
+        let scene = SceneLoader::parse(&format!(r#"SceneData(name: "Broken", entities: [{valid}, {invalid}])"#)).unwrap();
+        let error = spawn_bricks_from_scene(&scene, &mut world, &mut StubResolver::default()).unwrap_err();
+        assert!(error.contains(diagnostic), "{error}");
+        assert_eq!(world.entities(), [existing]);
+    }
+    let scene = SceneLoader::parse(r#"SceneData(name: "Empty", entities: [EntityData(name: Some("Decoration"))])"#).unwrap();
+    let error = spawn_bricks_from_scene(&scene, &mut world, &mut StubResolver::default()).unwrap_err();
+    assert!(error.contains("no bricks"), "{error}");
+    assert_eq!(world.entities(), [existing]);
 }

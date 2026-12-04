@@ -158,15 +158,13 @@ fn movement_coexists_with_paddle_brick_and_clear_in_the_same_physics_frame() {
     let mut harness = in_play();
     let last = bottom_row(&harness)[0];
     harness.context(|game, ctx| {
-        let keep = game.bricks.remove(last);
-        for brick in game.bricks.drain(..) {
-            game.physics.destroy_entity(ctx.world, brick.entity);
+        for brick in match_bricks(ctx.world).into_iter().filter(|&brick| brick != last) {
+            game.physics.destroy_entity(ctx.world, brick);
         }
-        game.bricks.push(keep);
     });
     let (hitter, breaker) = (a_ball(&mut harness), a_ball(&mut harness));
     against_paddle(&mut harness, hitter);
-    against_brick(&mut harness, breaker, 0);
+    against_brick(&mut harness, breaker, last);
     harness.step(FRAME, &[InputEvent::KeyPressed(KeyCode::KeyD)]);
     assert_eq!(
         harness.game().music.triggered,

@@ -140,13 +140,23 @@ impl BreakoutGame {
         self.destroy_all_pickups(ctx.world);
         self.clear_transient_visuals(ctx.world);
         self.wrecking.stop();
-        for brick in self.bricks.drain(..) {
-            self.physics.destroy_entity(ctx.world, brick.entity);
+        for entity in match_bricks(ctx.world) {
+            self.physics.destroy_entity(ctx.world, entity);
+        }
+        // An open editor scene stays in the Play snapshot. Its authored bricks
+        // must not overlap the selected level's live bricks during simulation.
+        for entity in ctx.world.query_entities::<ecs::Single<BrickState>>() {
+            if let Some(collider) = ctx.world.get_mut::<Collider>(entity) {
+                collider.collision_groups = 0;
+            }
+            if let Some(sprite) = ctx.world.get_mut::<Sprite>(entity) {
+                sprite.visible = false;
+            }
         }
         // Walls/sensors/paddles differ per mode (co-op opens the top edge),
         // so the playfield structure is rebuilt every match start.
         self.rebuild_playfield(ctx.world, self.mode);
-        self.bricks = self.spawn_level_bricks(ctx);
+        self.spawn_level_bricks(ctx);
 
         let ball = self.spawn_ball(ctx.world, "Deion", self.serve_position(ctx.world));
         self.ball = Some(ball);
@@ -165,17 +175,14 @@ impl BreakoutGame {
     /// Spawn the selected level's brick layout from its scene, falling back
     /// to the generated grid when the scene is missing, broken, or empty —
     /// worst case is always the classic layout, never a brickless game.
-    fn spawn_level_bricks(&mut self, ctx: &mut GameContext) -> Vec<Brick> {
+    fn spawn_level_bricks(&mut self, ctx: &mut GameContext) {
         // Owned copy: the scene load below borrows `ctx.assets` mutably.
         let asset_base = ctx.assets.base_path().to_string();
         if let Some(level) =
             crate::levels::load_level_data(&asset_base, self.mode, self.selected_level)
         {
             match crate::levels::spawn_bricks_from_scene(&level, ctx.world, ctx.assets) {
-                Ok(bricks) if !bricks.is_empty() => return bricks,
-                Ok(_) => eprintln!(
-                    "breakout: level scene has no bricks; using generated brick grid"
-                ),
+                Ok(()) => return,
                 Err(e) => eprintln!(
                     "breakout: failed to instantiate level scene: {e}; using generated brick grid"
                 ),

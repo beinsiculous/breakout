@@ -227,7 +227,7 @@ harmony tests in `src/music_movement_tests.rs`.
 - `assets/soundfonts/ai_food_pyramid.sf2` contains only original finite MIDI Evil
   samples. Five triggered slots, one layer per key, below 4 MiB. The prepare script
   stages the shared engine build pipeline; it has no downloaded bank fallback.
-- Website release bundles use game `/games/food-pyramid/v9/` and editor
+- Website release bundles use game `/games/food-pyramid/v10/` and editor
   `/playground/breakout/v8/`. The matching site content and bundles
   are prepared in `insiculous_web`; its dev/main merges deploy staging/production.
   Keep the current and previous versions on the site for deploy overlap and rollback; older releases live in Git history. The four-place checklists in

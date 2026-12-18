@@ -380,6 +380,11 @@ impl BreakoutGame {
                 ctx.particles.spawn_burst(pos, &effects::paddle_hit_burst(burst_color, &theme, self.sheets.white));
                 ripple_grid(ctx.world, pos, strength, radius);
                 self.music.paddle(ctx, paddle);
+                let player = match side {
+                    PaddleSide::Bottom => PlayerId::P1,
+                    PaddleSide::Top => PlayerId::P2,
+                };
+                ctx.emit_room_cue(&RoomCue::haptic(player, "hit"));
             }
         }
     }

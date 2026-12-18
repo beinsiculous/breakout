@@ -170,6 +170,10 @@ impl BreakoutGame {
         }
         self.state = GameState::Serving;
         self.music.restart(ctx);
+        ctx.emit_room_cue(&RoomCue::identity(PlayerId::P1, "Player 1 — Bottom Tong", "#3DFA7E"));
+        if self.mode == GameMode::TwoPlayerCoop {
+            ctx.emit_room_cue(&RoomCue::identity(PlayerId::P2, "Player 2 — Top Tong", "#F5C451"));
+        }
     }
 
     /// Spawn the selected level's brick layout from its scene, falling back

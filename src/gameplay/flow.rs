@@ -60,6 +60,10 @@ impl BreakoutGame {
         let _ = ctx.scores.submit(score_mode(self.mode), self.score as u64);
         self.state = GameState::GameOver { won: true };
         self.music.clear(ctx);
+        ctx.emit_room_cue(&RoomCue::haptic(PlayerId::P1, "score"));
+        if self.mode == GameMode::TwoPlayerCoop {
+            ctx.emit_room_cue(&RoomCue::haptic(PlayerId::P2, "score"));
+        }
     }
 
     pub(crate) fn reset_to_title(&mut self, world: &mut World) {

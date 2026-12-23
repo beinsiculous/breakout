@@ -160,8 +160,9 @@ impl BreakoutGame {
 
         match &self.state {
             GameState::Serving => {
-                let key = |player, action| ctx.players.prompt_label(player, action);
-                let launch = |player| ctx.players.action_summary(player, GameAction::Action1).to_uppercase();
+                let players = ctx.players.for_match(self.mode == GameMode::SinglePlayer);
+                let key = |player, action| players.prompt_label(player, action);
+                let launch = |player| players.action_summary(player, GameAction::Action1).to_uppercase();
                 let [p1_up, p2_up] = [PlayerId::P1, PlayerId::P2].map(|player| key(player, GameAction::MoveUp));
                 let [p1_down, p2_down] = [PlayerId::P1, PlayerId::P2].map(|player| key(player, GameAction::MoveDown));
                 let server = match (self.mode, self.serving_side) {
@@ -198,7 +199,8 @@ impl BreakoutGame {
                 let panel = MenuPanel::new(msg, Vec2::new(cx, cy), 340.0, 2);
                 let mut y = panel.begin(ctx.ui, &style);
                 y = panel.line(ctx.ui, y, &format!("Final score: {}", self.score), &style);
-                let fire = |player| ctx.players.prompt_label(player, GameAction::Action1);
+                let players = ctx.players.for_match(self.mode == GameMode::SinglePlayer);
+                let fire = |player| players.prompt_label(player, GameAction::Action1);
                 let again = format!("{} or {} to play again", fire(PlayerId::P1), fire(PlayerId::P2));
                 panel.line(ctx.ui, y, &again, &style);
                 panel.hint(ctx.ui, "ESC for title screen", &style);

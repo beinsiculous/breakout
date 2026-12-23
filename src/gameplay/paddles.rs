@@ -151,9 +151,11 @@ impl BreakoutGame {
         // Solo: the lone paddle listens to both players' devices, so WASD,
         // arrows, and either pad all work.
         let axis = match self.mode {
-            GameMode::SinglePlayer => (ctx.players.move_x(PlayerId::P1, ctx.input)
-                + ctx.players.move_x(PlayerId::P2, ctx.input))
-            .clamp(-1.0, 1.0),
+            GameMode::SinglePlayer => {
+                let players = ctx.players.solo();
+                (players.move_x(PlayerId::P1, ctx.input) + players.move_x(PlayerId::P2, ctx.input))
+                    .clamp(-1.0, 1.0)
+            }
             GameMode::TwoPlayerCoop => ctx.players.move_x(player, ctx.input),
         };
 
@@ -194,9 +196,11 @@ impl BreakoutGame {
     /// movement — ↑ is a Player 2 key, and a solo arrow-key player bites too.
     fn jaw_axis(&self, ctx: &GameContext, side: PaddleSide) -> f32 {
         let up = match self.mode {
-            GameMode::SinglePlayer => (ctx.players.move_y(PlayerId::P1, ctx.input)
-                + ctx.players.move_y(PlayerId::P2, ctx.input))
-            .clamp(-1.0, 1.0),
+            GameMode::SinglePlayer => {
+                let players = ctx.players.solo();
+                (players.move_y(PlayerId::P1, ctx.input) + players.move_y(PlayerId::P2, ctx.input))
+                    .clamp(-1.0, 1.0)
+            }
             GameMode::TwoPlayerCoop => ctx.players.move_y(
                 match side {
                     PaddleSide::Bottom => PlayerId::P1,

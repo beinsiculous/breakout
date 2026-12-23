@@ -215,3 +215,24 @@ fn the_right_button_keeps_its_bite_and_no_action_can_take_it() {
     assert!(!harness.game().settings_menu.is_capturing());
     assert_eq!(summary(&mut harness), before);
 }
+
+fn start_one_player_match(harness: &mut Harness) {
+    start_match(harness, GameMode::SinglePlayer, 0);
+    harness.step(FRAME, &[]);
+}
+
+#[test]
+fn a_key_swapped_onto_player_two_is_dead_for_a_lone_player_and_kept_for_two() {
+    let mut harness = title_harness();
+    start_one_player_match(&mut harness);
+    open_from_pause(&mut harness);
+    harness.rebind_in_settings("Slide Left", KeyCode::ArrowLeft);
+    harness.tap(KeyCode::Escape);
+    harness.tap(KeyCode::Escape);
+
+    assert!(first_action_answers(&mut harness, KeyCode::ArrowLeft));
+    assert!(!(first_action_answers(&mut harness, FIRST_ACTION_KEY)), "the old key is gone");
+    harness.context(|_, ctx| {
+        assert!(ctx.players.prompt_label(PlayerId::P2, GameAction::MoveLeft) == "A", "player two has it");
+    });
+}

@@ -29,7 +29,7 @@ impl BreakoutGame {
     /// Start) during Serving/Playing is handled by the pause gate upstream;
     /// GameOver keeps the direct exit to the title screen.
     pub(super) fn handle_state_input(&mut self, ctx: &mut GameContext) {
-        let launch = ctx.players.just_activated_any(GameAction::Action1, ctx.input);
+        let launch = ctx.players.for_match(self.mode == GameMode::SinglePlayer).just_activated_any(GameAction::Action1, ctx.input);
         let menu = ctx.players.just_activated_any(GameAction::Menu, ctx.input);
 
         match &self.state {

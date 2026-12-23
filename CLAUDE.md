@@ -128,7 +128,8 @@ with the former `beinsiculous.games.breakout.*` keys read at boot.
   last moved (`_up` left, `_down` right); a jaw or facing change lands only at rest.
 - **The jaw is Tong's, turned a quarter.** Pushing toward the field bites (P1: W, ↑ or the stick up;
   P2 in co-op: down), pulling away opens, a stick inside the 0.5 dead zone holds; solo merges both
-  slots' axes. Player 1's right mouse button bites on its press and opens on its release. Every
+  slots' axes. Player 1's right mouse button bites on its press and opens on its release; it is fixed, as mouse
+  steering is, and the Settings menu refuses it as a binding (`with_fixed_control`). Every
   device asks only on its edge, so whichever asked last wins, and within a frame the button outranks
   the axis. The machine is Tong's ten states, one fixed table, `scored_on` always landing `closed`.
 - **The body wears the frame the tong drew** (`jaw.rs`): Tong's measured pose collider turned onto
@@ -227,7 +228,13 @@ harmony tests in `src/music_movement_tests.rs`.
 - `assets/soundfonts/ai_food_pyramid.sf2` contains only original finite MIDI Evil
   samples. Five triggered slots, one layer per key, below 4 MiB. The prepare script
   stages the shared engine build pipeline; it has no downloaded bank fallback.
-- Website release bundles use game `/games/food-pyramid/v9/` and editor
+- **Settings:** the engine's shared `SettingsMenu` opens from the title row and from the pause
+  menu, both built from `settings_descriptor()` in `menu.rs`, which names what each
+  `GameAction` does here. `main.rs` and the non-editor half of `web_entry.rs` name the studio
+  slot and the `food-pyramid` game slot. The title's Settings row answers to this machine's
+  devices only (`MenuInput::read_local_title_confirm`), never to a Party Room guest. `settings_tests.rs`
+  holds it.
+- Website release bundles use game `/games/food-pyramid/v12/` and editor
   `/playground/breakout/v8/`. The matching site content and bundles
   are prepared in `insiculous_web`; its dev/main merges deploy staging/production.
   Keep the current and previous versions on the site for deploy overlap and rollback; older releases live in Git history. The four-place checklists in

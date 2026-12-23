@@ -42,14 +42,14 @@ impl BreakoutGame {
 
         // F1 toggles the collider debug overlay. Magenta outlines render on
         // top of sprites so any sprite-vs-collider mismatch is obvious.
-        if ctx.input.is_key_just_pressed(KeyCode::F1) {
+        if ctx.input.is_key_just_pressed(KeyCode::F1) && !self.pause.settings_open() {
             self.debug_colliders = !self.debug_colliders;
         }
 
         // Pause gate: while paused the whole match is frozen — no physics
         // step, no collision drain, no input; the overlay draws in the UI pass.
         if matches!(self.state, GameState::Serving | GameState::Playing) {
-            let action = self.pause.update(ctx.players, ctx.input, ctx.window_size);
+            let action = self.pause.update_with_settings(ctx);
             ctx.time_scale = self.pause.time_scale();
             match action {
                 PauseAction::Restart => { self.start_game(ctx); return; }
@@ -63,7 +63,7 @@ impl BreakoutGame {
                 }
                 PauseAction::Idle => {}
             }
-            self.music.follow_pause(ctx, self.pause.is_active());
+            self.music.follow_pause(ctx, self.pause.is_active() && !self.pause.settings_open());
             if self.pause.is_active() {
                 // The engine holds the backdrop grid still with the rest of the world
                 // (it steps on the time-scaled delta), so only the collider overlay is

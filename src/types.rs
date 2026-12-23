@@ -330,6 +330,8 @@ pub struct BreakoutGame {
     pub(crate) debug_colliders: bool,
     /// Engine pause menu (Esc/Start toggles during a match).
     pub(crate) pause: PauseMenu,
+    /// The Settings menu the pause menu also carries, opened from the title screen.
+    pub(crate) settings_menu: SettingsMenu,
     /// The title screen's art, loaded in `init`; `None` when it did not load, and the
     /// title keeps its plain centred menu.
     pub(crate) title_art: Option<TitleArt>,
@@ -373,7 +375,8 @@ impl Default for BreakoutGame {
             speed_mult: 1.0,
             combo: 0,
             debug_colliders: false,
-            pause: PauseMenu::new(),
+            pause: PauseMenu::with_settings(crate::menu::settings_descriptor()),
+            settings_menu: SettingsMenu::new(crate::menu::settings_descriptor()),
             title_art: None,
             music: crate::music::Music::default(),
         }

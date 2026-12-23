@@ -33,6 +33,8 @@ mod music_tests;
 mod power_ups;
 mod spawning;
 #[cfg(test)]
+mod settings_tests;
+#[cfg(test)]
 mod test_support;
 mod types;
 

@@ -39,6 +39,9 @@ impl BreakoutGame {
             "W/S or D-Pad navigate - SPACE/ENTER, (A), or click confirm",
             &style,
         );
+        if self.settings_menu.is_open() {
+            self.settings_menu.draw_in_context(ctx, &style);
+        }
     }
 
     fn draw_level_select(&self, ctx: &mut GameContext, selection: u8) {
@@ -157,23 +160,36 @@ impl BreakoutGame {
 
         match &self.state {
             GameState::Serving => {
+                let key = |player, action| ctx.players.prompt_label(player, action);
+                let launch = |player| ctx.players.action_summary(player, GameAction::Action1).to_uppercase();
+                let [p1_up, p2_up] = [PlayerId::P1, PlayerId::P2].map(|player| key(player, GameAction::MoveUp));
+                let [p1_down, p2_down] = [PlayerId::P1, PlayerId::P2].map(|player| key(player, GameAction::MoveDown));
                 let server = match (self.mode, self.serving_side) {
-                    (GameMode::SinglePlayer, _) => "SPACE, ENTER, or CLICK to launch",
-                    (_, PaddleSide::Bottom) => "P1 SERVES - SPACE, CLICK, or (A) to launch",
-                    (_, PaddleSide::Top) => "P2 SERVES - ENTER or (A) to launch",
+                    (GameMode::SinglePlayer, _) => {
+                        format!("{} or {} to launch", launch(PlayerId::P1), key(PlayerId::P2, GameAction::Action1))
+                    }
+                    (_, PaddleSide::Bottom) => format!("P1 SERVES - {} to launch", launch(PlayerId::P1)),
+                    (_, PaddleSide::Top) => format!("P2 SERVES - {} to launch", launch(PlayerId::P2)),
                 };
                 // The second line teaches the jaw: toward the field bites, away opens, and
                 // a bite timed as Deion lands is the chomp shot.
                 let bite = match self.mode {
-                    GameMode::SinglePlayer => "W/UP bite - S/DOWN open - RIGHT-CLICK bite - bite as it lands to smash",
-                    GameMode::TwoPlayerCoop => "P1: W bite, S open, RIGHT-CLICK bite - P2: DOWN bite, UP open",
+                    GameMode::SinglePlayer => format!(
+                        "{p1_up}/{p2_up} bite - {p1_down}/{p2_down} open - RIGHT-CLICK bite - bite as it lands to smash"
+                    ),
+                    GameMode::TwoPlayerCoop => format!(
+                        "P1: {p1_up} bite, {p1_down} open, RIGHT-CLICK bite - P2: {p2_down} bite, {p2_up} open"
+                    ),
                 };
                 // Between the wall and the bottom paddle: the food wall reaches 26 px above
                 // the centre solo, and co-op's band 106 px below it.
-                let lines = [server, bite, "A/D, Arrows, stick, or mouse to move - ESC to pause"];
+                let slide = |player| format!("{}/{}", key(player, GameAction::MoveLeft), key(player, GameAction::MoveRight));
+                let movement =
+                    format!("{}, {}, stick, or mouse to move - ESC to pause", slide(PlayerId::P1), slide(PlayerId::P2));
+                let lines = [server, bite, movement];
                 for (index, line) in lines.into_iter().enumerate() {
                     let below = SERVE_PROMPT_BELOW_CENTER + index as f32 * SERVE_PROMPT_LINE_GAP;
-                    ctx.ui.label_centered(line, Vec2::new(cx, cy + below));
+                    ctx.ui.label_centered(&line, Vec2::new(cx, cy + below));
                 }
             }
             GameState::GameOver { won } => {
@@ -182,7 +198,9 @@ impl BreakoutGame {
                 let panel = MenuPanel::new(msg, Vec2::new(cx, cy), 340.0, 2);
                 let mut y = panel.begin(ctx.ui, &style);
                 y = panel.line(ctx.ui, y, &format!("Final score: {}", self.score), &style);
-                panel.line(ctx.ui, y, "SPACE or ENTER to play again", &style);
+                let fire = |player| ctx.players.prompt_label(player, GameAction::Action1);
+                let again = format!("{} or {} to play again", fire(PlayerId::P1), fire(PlayerId::P2));
+                panel.line(ctx.ui, y, &again, &style);
                 panel.hint(ctx.ui, "ESC for title screen", &style);
             }
             _ => {}
@@ -191,7 +209,7 @@ impl BreakoutGame {
         if self.pause.is_active() {
             let style = self.menu_style();
             let labels = PauseMenuLabels { hint: crate::music::PAUSE_HINT, ..PauseMenuLabels::default() };
-            self.pause.draw_labeled(ctx.ui, ctx.window_size, &style, &labels);
+            self.pause.draw_labeled_with_settings(ctx, &style, &labels);
         }
     }
 }

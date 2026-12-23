@@ -200,3 +200,18 @@ fn f1_pressed_inside_settings_leaves_the_collider_overlay_alone() {
     harness.tap(KeyCode::F1);
     assert_eq!(harness.game().debug_colliders, before);
 }
+
+#[test]
+fn the_right_button_keeps_its_bite_and_no_action_can_take_it() {
+    let mut harness = in_a_match();
+    open_from_pause(&mut harness);
+    let summary = |harness: &mut Harness| {
+        harness.context(|_, ctx| ctx.players.action_summary(PlayerId::P1, GameAction::MoveLeft))
+    };
+    let before = summary(&mut harness);
+    harness.await_a_binding_in_settings("Slide Left");
+    harness.step(FRAME, &[InputEvent::MouseButtonPressed(MouseButton::Right)]);
+    harness.step(FRAME, &[InputEvent::MouseButtonReleased(MouseButton::Right)]);
+    assert!(!harness.game().settings_menu.is_capturing());
+    assert_eq!(summary(&mut harness), before);
+}

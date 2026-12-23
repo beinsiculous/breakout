@@ -66,6 +66,8 @@ pub(crate) fn settings_descriptor() -> SettingsDescriptor {
         ActionLabel::new(GameAction::MoveDown, "settings.action.jaw_down", "Jaw Down"),
         ActionLabel::new(GameAction::Action1, "settings.action.launch", "Launch"),
     ])
+    // The mouse is one control, as its steering is: its right button bites and nothing else may have it.
+    .with_fixed_control(PlayerSource::Mouse(MouseButton::Right), "settings.fixed.bite", "Bite")
 }
 
 impl BreakoutGame {

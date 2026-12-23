@@ -128,7 +128,8 @@ with the former `beinsiculous.games.breakout.*` keys read at boot.
   last moved (`_up` left, `_down` right); a jaw or facing change lands only at rest.
 - **The jaw is Tong's, turned a quarter.** Pushing toward the field bites (P1: W, ↑ or the stick up;
   P2 in co-op: down), pulling away opens, a stick inside the 0.5 dead zone holds; solo merges both
-  slots' axes. Player 1's right mouse button bites on its press and opens on its release. Every
+  slots' axes. Player 1's right mouse button bites on its press and opens on its release; it is fixed, as mouse
+  steering is, and the Settings menu refuses it as a binding (`with_fixed_control`). Every
   device asks only on its edge, so whichever asked last wins, and within a frame the button outranks
   the axis. The machine is Tong's ten states, one fixed table, `scored_on` always landing `closed`.
 - **The body wears the frame the tong drew** (`jaw.rs`): Tong's measured pose collider turned onto

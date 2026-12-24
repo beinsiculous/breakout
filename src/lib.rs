@@ -37,6 +37,9 @@ mod settings_tests;
 #[cfg(test)]
 mod test_support;
 mod types;
+mod wardrobe;
+mod grips;
+mod player_labels;
 
 #[cfg(target_arch = "wasm32")]
 mod web_entry;
@@ -109,7 +112,8 @@ impl Game for BreakoutGame {
         self.sheets.candy_wrecking = load_sheet(ctx.assets, &CANDY_WRECKING);
         self.sheets.candy_insiculous = load_sheet(ctx.assets, &CANDY_INSICULOUS);
         self.sheets.tong_left = load_sheet(ctx.assets, &TONG_LEFT);
-        self.sheets.tong_right = load_sheet(ctx.assets, &TONG_RIGHT);
+        self.sheets.tong_right = self.sheets.tong_left.clone();
+        self.wardrobe = Some(grips::load(ctx, &self.sheets.tong_left, "food-pyramid"));
         self.sheets.court = load_sheet(ctx.assets, &COURT_TILE);
         self.sheets.court_edge = load_sheet(ctx.assets, &COURT_EDGE);
 
@@ -136,6 +140,14 @@ impl Game for BreakoutGame {
         self.frame_count = self.frame_count.wrapping_add(1);
         self.music.update(ctx);
 
+        if self.update_players(ctx) {
+            if self.pause.is_active() {
+                ctx.time_scale = self.pause.time_scale();
+                self.emit_collider_overlay(ctx);
+            }
+            self.draw_ui(ctx);
+            return;
+        }
         match self.state.clone() {
             GameState::TitleScreen { selection } => self.update_title_input(ctx, selection),
             GameState::LevelSelect { selection } => self.update_level_select_input(ctx, selection),

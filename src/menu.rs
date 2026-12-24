@@ -11,6 +11,7 @@ pub(crate) enum TitleItem {
     OnePlayer,
     TwoPlayerCoop,
     Achievements,
+    Players,
     Settings,
     Exit,
 }
@@ -22,12 +23,13 @@ pub(crate) const TITLE_ITEMS: &[TitleItem] = &[
     TitleItem::OnePlayer,
     TitleItem::TwoPlayerCoop,
     TitleItem::Achievements,
+    TitleItem::Players,
     TitleItem::Settings,
     TitleItem::Exit,
 ];
 #[cfg(target_arch = "wasm32")]
 pub(crate) const TITLE_ITEMS: &[TitleItem] =
-    &[TitleItem::OnePlayer, TitleItem::TwoPlayerCoop, TitleItem::Settings, TitleItem::Exit];
+    &[TitleItem::OnePlayer, TitleItem::TwoPlayerCoop, TitleItem::Players, TitleItem::Settings, TitleItem::Exit];
 
 /// Row index of `item` in the current target's roster (0 if absent).
 pub(crate) fn title_index(item: TitleItem) -> u8 {
@@ -39,6 +41,7 @@ pub(crate) fn title_label(item: TitleItem) -> &'static str {
         TitleItem::OnePlayer => "1 Player",
         TitleItem::TwoPlayerCoop => "2 Player Co-op",
         TitleItem::Achievements => "Achievements",
+        TitleItem::Players => "Players",
         TitleItem::Settings => "Settings",
         TitleItem::Exit => "Exit",
     }
@@ -104,6 +107,10 @@ impl BreakoutGame {
                     self.state = GameState::LevelSelect { selection: 0 };
                 }
                 TitleItem::Achievements => self.state = GameState::Achievements,
+                TitleItem::Players if local_confirm => {
+                    self.open_players(ctx, engine_core::players_menu::Entry::Title);
+                }
+                TitleItem::Players => {}
                 TitleItem::Settings if local_confirm => {
                     self.settings_menu.open();
                     // From this frame on, so the editor's own shortcuts never act behind it.

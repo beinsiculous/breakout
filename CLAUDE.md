@@ -15,6 +15,24 @@ cargo clippy                  # must stay clean
 
 The game depends on the `insiculous_2d` engine by relative path (`../../insiculous_2d`); both checkouts must sit side by side or nothing builds. Engine crates used: `engine_core` (always) and `editor_integration` (only behind the `editor` feature). The `deion_assets` symlink at the repo root points to the shared art repo (`../deion_assets`) — read-only reference, never write through it.
 
+## Local players
+
+The `grips.rs` catalog, preview and equipment changes match Tong byte for byte. Run the working
+set's `scripts/check-tong-jaw-sync.sh` after editing either copy. The Food
+Pyramid reads flattened sheets, turns the preview left and uses its own
+roster. `wardrobe.rs` changes each detached tong's texture. Keep its clip,
+jaw collider, ball and current serve in place. `player_labels.rs` uses the
+space above and below the court for the matching identities.
+
+The title menu allows changes to both seats. Pause allows outfit changes for
+active local players. Run the engine wardrobe update before handling game
+input and keep the pause clock stopped while editing. Names come from
+`Wardrobe::label`, which hides them while a Party Room shares the screen.
+Keep seat numbers visible even when names are hidden. The editor uses a
+temporary roster. Browser profiles live in `beinsiculous.games.food-pyramid.players`
+and native profiles in `food-pyramid.players.json`. Scores and achievements
+stay in the existing device slots.
+
 ## Architecture
 
 This is a single-crate game (`insiculous_breakout`) built on the in-house `insiculous_2d` ECS engine. `BreakoutGame` (in `src/types.rs`) implements the engine's `Game` trait in `src/main.rs` — `init()` loads the sheets and builds the persistent scaffolding (the counter, the backdrop grid, the solo playfield), `update()` runs once per frame. With `--features editor` the identical game runs inside the engine's scene editor via `editor_integration::run_game_with_editor`, and at `/playground/food-pyramid/` in the browser (the same feature, built by the engine's `build_wasm.sh --kind editor` and served from the site); no game code changes between the modes.
@@ -93,12 +111,12 @@ unchanged. The site names it **The Food Pyramid** at `/games/food-pyramid/`, the
 with the former `beinsiculous.games.breakout.*` keys read at boot.
 
 - **Art enters only through the sync.** `assets/sprites/sync.list` pins the `deion_assets` commit
-  and lists the fifteen sources — the six bricks, the three candies, the two balls, both tongs, the
-  court tile and the court edge; `python3 deion_assets/scripts/sync_sprites.py .` copies each PNG and
+  for the bricks, candy, balls, grips, court and branding.
+  `python3 deion_assets/scripts/sync_sprites.py .` copies each PNG and
   its `.sheet.ron` sidecar in, and `--check` hashes the copies against the pinned blobs. Never
   hand-copy or hand-edit a file there — fix the master in `deion_assets` and re-sync. The working
   set's `scripts/check-sprite-sync.sh` runs that check over every game.
-- **The sheets block** in `src/constants.rs` names each sheet once as the engine's `SheetSpec`: its
+- **The sheets block** in `src/constants.rs` defines each reference sheet as the engine's `SheetSpec`: its
   path, its cell, and the opaque box of the reference frame, **measured** from the synced PNG
   (bottom-right one past the last opaque pixel). The tongs, the court and the edge are the bytes
   Tong measured.
@@ -234,10 +252,10 @@ harmony tests in `src/music_movement_tests.rs`.
   slot and the `food-pyramid` game slot. The title's Settings row answers to this machine's
   devices only (`MenuInput::read_local_title_confirm`), never to a Party Room guest. `settings_tests.rs`
   holds it.
-- Website release bundles use game `/games/food-pyramid/v13/` and editor
-  `/playground/breakout/v9/`. The matching site content and bundles
-  are prepared in `insiculous_web`; its dev/main merges deploy staging/production.
-  Keep the current and previous versions on the site for deploy overlap and rollback; older releases live in Git history. The four-place checklists in
+- Build the playable game for `/games/food-pyramid/v14/`. The local editor
+  uses `/playground/breakout/v10/` for its changed asset set. Studio keeps
+  the published v9 editor and its original assets together until a separate
+  editor rollout. Keep the previous playable version for rollback. The checks in
   `src/web_entry.rs` must agree for every later release.
 - Dr. Maxwell's future clear cameo remains `breakout#3`'s and uses `clear`.
 

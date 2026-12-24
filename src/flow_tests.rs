@@ -377,3 +377,5 @@ fn restarting_replaces_match_bricks_but_stop_restores_the_open_editor_brick() {
     assert!(harness.world().get::<Sprite>(authored).unwrap().visible);
     assert_eq!(harness.world().get::<BrickState>(authored).unwrap().hits_left, 3);
 }
+
+mod wardrobe;

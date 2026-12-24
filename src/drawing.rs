@@ -4,12 +4,26 @@ use crate::chaos_theme::theme_for;
 use crate::menu::{achievements_panel, level_select_panel, title_label, TITLE_ITEMS};
 use crate::types::*;
 
-/// How far below the window's centre the serve prompt's first line sits, in window
-/// pixels: clear of the food wall in both modes, and its three lines end above the crest
-/// of a Deion resting on the bottom tong.
-const SERVE_PROMPT_BELOW_CENTER: f32 = 124.0;
-/// The gap between the serve prompt's lines, in window pixels.
-const SERVE_PROMPT_LINE_GAP: f32 = 26.0;
+/// Fit below the co-op food wall and above the resting ball, even when
+/// the native window cuts off part of the lower counter.
+fn serve_help(ctx: &mut GameContext, lines: [String; 3]) {
+    let view = ctx.game_ui_bounds();
+    let center = view.center();
+    let end = (view.bottom() - 20.).min(center.y + 190.);
+    let top = (center.y + 108.).min(end - 52.);
+    let width = (view.width - 12.).clamp(32., 560.);
+    let area = Rect::new(center.x - width * 0.5, top, width, end - top);
+    ctx.ui
+        .rect_rounded(area, Color::new(0.075, 0.06, 0.12, 0.94), 8.);
+    let step = (area.height - 4.) / lines.len() as f32;
+    for (index, line) in lines.iter().enumerate() {
+        let row = Rect::new(area.x, area.y + 2. + index as f32 * step, width, step);
+        let natural = ctx.ui.measure_text_styled(line, 16.).x;
+        let size = 16. * ((width - 20.) / natural.max(1.)).min(1.);
+        ctx.ui
+            .label_in_bounds_styled(line, row, TextAlign::Center, Color::WHITE, size, 0.);
+    }
+}
 
 impl BreakoutGame {
     fn menu_style(&self) -> MenuStyle {
@@ -17,6 +31,26 @@ impl BreakoutGame {
     }
 
     pub(crate) fn draw_ui(&self, ctx: &mut GameContext) {
+        if let Some(players) = self.wardrobe.as_ref().filter(|players| players.is_open()) {
+            players.draw(ctx, crate::grips::preview);
+        } else {
+            self.draw_current_screen(ctx);
+        }
+        #[cfg(not(feature = "editor"))]
+        {
+            use engine_core::players_menu::{route_page_tab, TabUse};
+            let controls = match self.state {
+                // Even in solo, both action sets can serve and work the bottom jaw.
+                GameState::Serving | GameState::Playing | GameState::GameOver { .. } => {
+                    TabUse::Actions(&[PlayerId::P1, PlayerId::P2])
+                }
+                _ => TabUse::Menu,
+            };
+            route_page_tab(ctx, &self.settings_menu, &self.pause, controls);
+        }
+    }
+
+    fn draw_current_screen(&self, ctx: &mut GameContext) {
         match &self.state {
             GameState::TitleScreen { selection } => self.draw_title(ctx, *selection),
             GameState::LevelSelect { selection } => self.draw_level_select(ctx, *selection),
@@ -124,39 +158,7 @@ impl BreakoutGame {
         let cx = ctx.window_size.x / 2.0;
         let cy = ctx.window_size.y / 2.0;
 
-        // Solo's top wall is drawn by the pale counter-edge rail, and white text on it
-        // loses its contrast: the HUD sits just below the rail there. Co-op has no top
-        // rail, and lower down its label would run into the top tong.
-        let hud_y = match self.mode {
-            GameMode::SinglePlayer => crate::constants::WALL_THICKNESS + 8.0,
-            GameMode::TwoPlayerCoop => 16.0,
-        };
-        ctx.ui.label(&format!("SCORE {}", self.score), Vec2::new(40.0, hud_y));
-        let lives_text = format!("LIVES {}", "* ".repeat(self.lives as usize).trim_end());
-        ctx.ui.label(&lives_text, Vec2::new(ctx.window_size.x - 140.0, hud_y));
-        if self.mode == GameMode::TwoPlayerCoop {
-            ctx.ui.label_centered("CO-OP", Vec2::new(cx, hud_y));
-        }
-
-        let theme = theme_for(self.chaos_mode);
-        if let Some(banner) = theme.banner_text {
-            let color = Color::new(theme.banner_color.x, theme.banner_color.y, theme.banner_color.z, theme.banner_color.w);
-            ctx.ui.label_centered_styled(banner, Vec2::new(cx, ctx.window_size.y - 24.0), color, 16.0);
-        }
-
-        if self.combo >= 3 {
-            ctx.ui.label_centered(&format!("COMBO x{}", self.combo), Vec2::new(cx, 48.0));
-        }
-
-        if self.wrecking_active() {
-            let c = crate::constants::WRECKING_LABEL_COLOR;
-            ctx.ui.label_centered_styled(
-                &format!("WRECKING {:.1}s", self.wrecking.remaining()),
-                Vec2::new(cx, 72.0),
-                Color::new(c.x, c.y, c.z, c.w),
-                16.0,
-            );
-        }
+        self.draw_rails(ctx);
 
         match &self.state {
             GameState::Serving => {
@@ -187,11 +189,7 @@ impl BreakoutGame {
                 let slide = |player| format!("{}/{}", key(player, GameAction::MoveLeft), key(player, GameAction::MoveRight));
                 let movement =
                     format!("{}, {}, stick, or mouse to move - ESC to pause", slide(PlayerId::P1), slide(PlayerId::P2));
-                let lines = [server, bite, movement];
-                for (index, line) in lines.into_iter().enumerate() {
-                    let below = SERVE_PROMPT_BELOW_CENTER + index as f32 * SERVE_PROMPT_LINE_GAP;
-                    ctx.ui.label_centered(&line, Vec2::new(cx, cy + below));
-                }
+                serve_help(ctx, [server, bite, movement]);
             }
             GameState::GameOver { won } => {
                 let msg = if *won { "BOARD CLEARED!" } else { "GAME OVER" };

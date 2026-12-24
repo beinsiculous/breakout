@@ -1,18 +1,13 @@
 //! Browser entry point: fetch all assets into the engine's VFS, then run
 //! the exact same game `main.rs` runs natively.
 //!
-//! Saves persist to browser localStorage: on wasm the engine treats the
-//! `GameConfig` save-path strings as localStorage keys (achievements, high
-//! scores, input bindings — see the engine's `docs/WEB_SAVES.md` contract).
-//! The site's profile page reads the same keys.
+//! Browser storage keeps this game's players separate from Tong. The site
+//! reads shared scores and achievements. See the engine's `docs/WEB_SAVES.md`.
 //!
-//! With `--features editor` the same library builds a SECOND bundle, served at
-//! `/playground/food-pyramid/`, that runs this game inside the engine's scene editor.
-//! That bundle writes none of the `beinsiculous.games.food-pyramid.*` keys above — an
-//! editor session must not record achievements, scores or bindings the site's
-//! boards read — and keeps its camera and panel layout in a slot of its own.
+//! The editor at `/playground/food-pyramid/` uses a temporary roster. It
+//! leaves the game saves alone and keeps its camera and panel layout separately.
 
-use engine_core::web::{init_web_logging, preload_assets, set_boot_status};
+use engine_core::web::{init_web_logging, preload_assets_with_optional, set_boot_status};
 use wasm_bindgen::prelude::wasm_bindgen;
 
 #[cfg(not(feature = "editor"))]
@@ -32,7 +27,7 @@ use std::path::PathBuf;
 /// 3. the site's `src/content/games/<slug>.md` `wasm:` path,
 /// 4. the deployed dir `insiculous_web/public/games/<slug>/v<N>/`.
 #[cfg(not(feature = "editor"))]
-const ASSET_BASE: &str = "/games/food-pyramid/v13/assets";
+const ASSET_BASE: &str = "/games/food-pyramid/v14/assets";
 
 /// Where the editor bundle serves its assets from; also its VFS key base.
 ///
@@ -43,7 +38,7 @@ const ASSET_BASE: &str = "/games/food-pyramid/v13/assets";
 /// 3. the site's `src/content/games/<slug>.md` `editor:` path,
 /// 4. the deployed dir `insiculous_web/public/playground/<slug>/v<N>/`.
 #[cfg(feature = "editor")]
-const EDITOR_ASSET_BASE: &str = "/playground/breakout/v9/assets";
+const EDITOR_ASSET_BASE: &str = "/playground/breakout/v10/assets";
 
 /// The editor's preferences slot for this game.
 ///
@@ -63,7 +58,9 @@ const BOOT_ASSET_BASE: &str = EDITOR_ASSET_BASE;
 pub fn start() {
     init_web_logging();
     wasm_bindgen_futures::spawn_local(async {
-        if let Err(e) = preload_assets(BOOT_ASSET_BASE).await {
+        if let Err(e) =
+            preload_assets_with_optional(BOOT_ASSET_BASE, crate::grips::optional_asset).await
+        {
             log::error!("asset preload failed: {e}");
             set_boot_status(&format!("Failed to load assets: {e}"));
             return;

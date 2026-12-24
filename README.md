@@ -22,6 +22,26 @@ directory), so `cargo run` works from any working directory. Achievements
 persist to `saves/breakout_achievements.json`; input bindings to
 `saves/input_settings.json`.
 
+## Players
+
+Play immediately as a guest or open **Players** on the title screen. Use
+the arrows and Enter or the D-pad and A to choose a seat, create a player,
+pick a look and **Apply**. You can type a name or choose letters on screen.
+Each local player can have a different name and outfit.
+
+Choose a candy stripe or ice check grip. Try a mustard or berry bow, then
+watch the hinge as you bite. The grips also fit **Tong**. Each game remembers
+its own selection.
+
+Pause with Escape or Start and open **Players** to change gear mid-match.
+Choose **Cancel** to keep your previous look. **Animate** and **Step pose**
+let you inspect the outfit at your own pace. Change seats and names at the
+title screen.
+
+Named players save locally for this game. Guest outfits last for the session.
+If the game reports **Session only**, your changes will last until you leave.
+Everyone on the device shares scores and achievements.
+
 ## How to Play
 
 Clear every brick. You have 3 lives; one is spent each time every live ball

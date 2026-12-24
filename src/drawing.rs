@@ -6,7 +6,7 @@ use crate::types::*;
 
 /// Fit below the co-op food wall and above the resting ball, even when
 /// the native window cuts off part of the lower counter.
-fn serve_help(ctx: &mut GameContext, lines: [String; 3]) {
+fn serve_help(ctx: &mut GameContext, lines: &[String]) {
     let view = ctx.game_ui_bounds();
     let center = view.center();
     let end = (view.bottom() - 20.).min(center.y + 190.);
@@ -18,8 +18,9 @@ fn serve_help(ctx: &mut GameContext, lines: [String; 3]) {
     let step = (area.height - 4.) / lines.len() as f32;
     for (index, line) in lines.iter().enumerate() {
         let row = Rect::new(area.x, area.y + 2. + index as f32 * step, width, step);
-        let natural = ctx.ui.measure_text_styled(line, 16.).x;
-        let size = 16. * ((width - 20.) / natural.max(1.)).min(1.);
+        let preferred = (16. * ctx.touch.menu_scale()).min(step);
+        let natural = ctx.ui.measure_text_styled(line, preferred).x;
+        let size = preferred * ((width - 20.) / natural.max(1.)).min(1.);
         ctx.ui
             .label_in_bounds_styled(line, row, TextAlign::Center, Color::WHITE, size, 0.);
     }
@@ -61,7 +62,7 @@ impl BreakoutGame {
 
     fn draw_title(&self, ctx: &mut GameContext, selection: u8) {
         let style = self.menu_style();
-        let layout = title_layout("THE FOOD PYRAMID", ctx.window_size, self.title_art.as_ref(), &crate::constants::TITLE_MENU);
+        let layout = title_layout("THE FOOD PYRAMID", ctx.window_size, self.title_art.as_ref(), &crate::constants::TITLE_MENU, ctx.touch.menu_scale());
         draw_title_art(ctx.ui, ctx.window_size, &layout, self.title_art.as_ref());
         let panel = layout.panel;
         let mut y = panel.begin(ctx.ui, &style);
@@ -70,7 +71,7 @@ impl BreakoutGame {
         }
         panel.hint(
             ctx.ui,
-            "W/S or D-Pad navigate - SPACE/ENTER, (A), or click confirm",
+            ctx.touch.wording("W/S or D-Pad navigate - SPACE/ENTER, (A), or click confirm", ""),
             &style,
         );
         if self.settings_menu.is_open() {
@@ -81,7 +82,7 @@ impl BreakoutGame {
     fn draw_level_select(&self, ctx: &mut GameContext, selection: u8) {
         let style = self.menu_style();
         let roster = crate::levels::roster(self.mode);
-        let panel = level_select_panel("SELECT LEVEL", ctx.window_size, self.mode);
+        let panel = level_select_panel("SELECT LEVEL", ctx.window_size, self.mode, ctx.touch.menu_scale());
         let mut y = panel.begin(ctx.ui, &style);
         for (i, level) in roster.iter().enumerate() {
             // Each entry glows in its chaos mode's banner color.
@@ -151,7 +152,7 @@ impl BreakoutGame {
             y += 6.0;
         }
 
-        panel.hint(ctx.ui, "ESC, SPACE, or click to go back", &style);
+        panel.hint(ctx.ui, ctx.touch.wording("ESC, SPACE, or click to go back", "Tap to go back"), &style);
     }
 
     fn draw_gameplay(&self, ctx: &mut GameContext) {
@@ -161,6 +162,14 @@ impl BreakoutGame {
         self.draw_rails(ctx);
 
         match &self.state {
+            GameState::Serving if ctx.touch.is_shown() => {
+                let named = |action| ctx.touch.label(action).unwrap_or_default();
+                let lines = [
+                    format!("{} to serve", named(GameAction::Action1)),
+                    format!("{} as it lands to smash", named(GameAction::MoveUp)),
+                ];
+                serve_help(ctx, &lines);
+            }
             GameState::Serving => {
                 let players = ctx.players.for_match(self.mode == GameMode::SinglePlayer);
                 let key = |player, action| players.prompt_label(player, action);
@@ -189,19 +198,22 @@ impl BreakoutGame {
                 let slide = |player| format!("{}/{}", key(player, GameAction::MoveLeft), key(player, GameAction::MoveRight));
                 let movement =
                     format!("{}, {}, stick, or mouse to move - ESC to pause", slide(PlayerId::P1), slide(PlayerId::P2));
-                serve_help(ctx, [server, bite, movement]);
+                serve_help(ctx, &[server, bite, movement]);
             }
             GameState::GameOver { won } => {
                 let msg = if *won { "BOARD CLEARED!" } else { "GAME OVER" };
                 let style = self.menu_style();
-                let panel = MenuPanel::new(msg, Vec2::new(cx, cy), 340.0, 2);
+                let panel = MenuPanel::new(msg, Vec2::new(cx, cy), 340.0, 2).scaled(ctx.touch.menu_scale());
                 let mut y = panel.begin(ctx.ui, &style);
                 y = panel.line(ctx.ui, y, &format!("Final score: {}", self.score), &style);
                 let players = ctx.players.for_match(self.mode == GameMode::SinglePlayer);
                 let fire = |player| players.prompt_label(player, GameAction::Action1);
-                let again = format!("{} or {} to play again", fire(PlayerId::P1), fire(PlayerId::P2));
+                let again = match ctx.touch.label(GameAction::Action1) {
+                    Some(button) => format!("{button} to play again"),
+                    None => format!("{} or {} to play again", fire(PlayerId::P1), fire(PlayerId::P2)),
+                };
                 panel.line(ctx.ui, y, &again, &style);
-                panel.hint(ctx.ui, "ESC for title screen", &style);
+                panel.hint(ctx.ui, ctx.touch.wording("ESC for title screen", "Menu for title screen"), &style);
             }
             _ => {}
         }

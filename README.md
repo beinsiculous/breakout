@@ -44,6 +44,8 @@ Everyone on the device shares scores and achievements.
 
 ## How to Play
 
+On a touch screen the controls are on the screen: left and right, Bite, Open and Launch, beside Menu, which pauses or goes back. Tap a menu row to choose it.
+
 Clear every brick. You have 3 lives; one is spent each time every live ball
 is gone. Top rows pay more points than bottom rows, and where the ball
 strikes the paddle controls the bounce — center returns it straight up,

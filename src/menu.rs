@@ -50,8 +50,8 @@ pub(crate) fn title_label(item: TitleItem) -> &'static str {
 // title screen's own layout is the engine's `title_layout`, shared the same way.
 /// Row count follows the mode's roster, so the hit-tested rows can never
 /// drift from the drawn ones when a level is added.
-pub(crate) fn level_select_panel(title: &str, window_size: Vec2, mode: GameMode) -> MenuPanel {
-    MenuPanel::new(title, window_size / 2.0, 420.0, crate::levels::roster(mode).len())
+pub(crate) fn level_select_panel(title: &str, window_size: Vec2, mode: GameMode, menu_scale: f32) -> MenuPanel {
+    MenuPanel::new(title, window_size / 2.0, 420.0, crate::levels::roster(mode).len()).scaled(menu_scale)
 }
 pub(crate) fn achievements_panel(title: &str, window_size: Vec2) -> MenuPanel {
     MenuPanel::new(title, window_size / 2.0, window_size.x - 120.0, 15)
@@ -77,7 +77,7 @@ impl BreakoutGame {
             return;
         }
         let input = MenuInput::read(ctx.input);
-        let mouse = title_layout("", ctx.window_size, self.title_art.as_ref(), &crate::constants::TITLE_MENU)
+        let mouse = title_layout("", ctx.window_size, self.title_art.as_ref(), &crate::constants::TITLE_MENU, ctx.touch.menu_scale())
             .panel
             .mouse_select(ctx.input);
         let selection = mouse.hovered.unwrap_or(selection);
@@ -132,7 +132,7 @@ impl BreakoutGame {
     pub(crate) fn update_level_select_input(&mut self, ctx: &mut GameContext, selection: u8) {
         let input = MenuInput::read(ctx.input);
         let levels = crate::levels::roster(self.mode);
-        let mouse = level_select_panel("", ctx.window_size, self.mode).mouse_select(ctx.input);
+        let mouse = level_select_panel("", ctx.window_size, self.mode, ctx.touch.menu_scale()).mouse_select(ctx.input);
         let selection = mouse.hovered.unwrap_or(selection);
         let mut selection = input.navigate(selection, levels.len() as u8);
         if let Some(row) = mouse.clicked {

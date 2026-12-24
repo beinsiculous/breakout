@@ -27,7 +27,7 @@ impl BreakoutGame {
 
     fn draw_title(&self, ctx: &mut GameContext, selection: u8) {
         let style = self.menu_style();
-        let layout = title_layout("THE FOOD PYRAMID", ctx.window_size, self.title_art.as_ref(), &crate::constants::TITLE_MENU);
+        let layout = title_layout("THE FOOD PYRAMID", ctx.window_size, self.title_art.as_ref(), &crate::constants::TITLE_MENU, ctx.touch.menu_scale());
         draw_title_art(ctx.ui, ctx.window_size, &layout, self.title_art.as_ref());
         let panel = layout.panel;
         let mut y = panel.begin(ctx.ui, &style);
@@ -36,7 +36,7 @@ impl BreakoutGame {
         }
         panel.hint(
             ctx.ui,
-            "W/S or D-Pad navigate - SPACE/ENTER, (A), or click confirm",
+            ctx.touch.wording("W/S or D-Pad navigate - SPACE/ENTER, (A), or click confirm", ""),
             &style,
         );
         if self.settings_menu.is_open() {
@@ -47,7 +47,7 @@ impl BreakoutGame {
     fn draw_level_select(&self, ctx: &mut GameContext, selection: u8) {
         let style = self.menu_style();
         let roster = crate::levels::roster(self.mode);
-        let panel = level_select_panel("SELECT LEVEL", ctx.window_size, self.mode);
+        let panel = level_select_panel("SELECT LEVEL", ctx.window_size, self.mode, ctx.touch.menu_scale());
         let mut y = panel.begin(ctx.ui, &style);
         for (i, level) in roster.iter().enumerate() {
             // Each entry glows in its chaos mode's banner color.
@@ -117,7 +117,7 @@ impl BreakoutGame {
             y += 6.0;
         }
 
-        panel.hint(ctx.ui, "ESC, SPACE, or click to go back", &style);
+        panel.hint(ctx.ui, ctx.touch.wording("ESC, SPACE, or click to go back", "Tap to go back"), &style);
     }
 
     fn draw_gameplay(&self, ctx: &mut GameContext) {
@@ -159,6 +159,18 @@ impl BreakoutGame {
         }
 
         match &self.state {
+            GameState::Serving if ctx.touch.is_shown() => {
+                let named = |action| ctx.touch.label(action).unwrap_or_default();
+                let lines = [
+                    format!("{} to serve", named(GameAction::Action1)),
+                    format!("{} as it lands to smash", named(GameAction::MoveUp)),
+                ];
+                let scale = ctx.touch.menu_scale();
+                for (index, line) in lines.into_iter().enumerate() {
+                    let below = SERVE_PROMPT_BELOW_CENTER + index as f32 * SERVE_PROMPT_LINE_GAP * scale;
+                    ctx.ui.label_centered_styled(&line, Vec2::new(cx, cy + below), Color::WHITE, 16.0 * scale);
+                }
+            }
             GameState::Serving => {
                 let players = ctx.players.for_match(self.mode == GameMode::SinglePlayer);
                 let key = |player, action| players.prompt_label(player, action);
@@ -196,14 +208,17 @@ impl BreakoutGame {
             GameState::GameOver { won } => {
                 let msg = if *won { "BOARD CLEARED!" } else { "GAME OVER" };
                 let style = self.menu_style();
-                let panel = MenuPanel::new(msg, Vec2::new(cx, cy), 340.0, 2);
+                let panel = MenuPanel::new(msg, Vec2::new(cx, cy), 340.0, 2).scaled(ctx.touch.menu_scale());
                 let mut y = panel.begin(ctx.ui, &style);
                 y = panel.line(ctx.ui, y, &format!("Final score: {}", self.score), &style);
                 let players = ctx.players.for_match(self.mode == GameMode::SinglePlayer);
                 let fire = |player| players.prompt_label(player, GameAction::Action1);
-                let again = format!("{} or {} to play again", fire(PlayerId::P1), fire(PlayerId::P2));
+                let again = match ctx.touch.label(GameAction::Action1) {
+                Some(button) => format!("{button} to play again"),
+                None => format!("{} or {} to play again", fire(PlayerId::P1), fire(PlayerId::P2)),
+            };
                 panel.line(ctx.ui, y, &again, &style);
-                panel.hint(ctx.ui, "ESC for title screen", &style);
+                panel.hint(ctx.ui, ctx.touch.wording("ESC for title screen", "Menu for title screen"), &style);
             }
             _ => {}
         }

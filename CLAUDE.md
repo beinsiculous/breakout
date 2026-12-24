@@ -234,7 +234,7 @@ harmony tests in `src/music_movement_tests.rs`.
   slot and the `food-pyramid` game slot. The title's Settings row answers to this machine's
   devices only (`MenuInput::read_local_title_confirm`), never to a Party Room guest. `settings_tests.rs`
   holds it.
-- Website release bundles use game `/games/food-pyramid/v13/` and editor
+- Website release bundles use game `/games/food-pyramid/v14/` and editor
   `/playground/breakout/v9/`. The matching site content and bundles
   are prepared in `insiculous_web`; its dev/main merges deploy staging/production.
   Keep the current and previous versions on the site for deploy overlap and rollback; older releases live in Git history. The four-place checklists in

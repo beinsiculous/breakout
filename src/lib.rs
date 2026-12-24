@@ -36,6 +36,8 @@ mod spawning;
 mod settings_tests;
 #[cfg(test)]
 mod test_support;
+#[cfg(test)]
+mod touch_tests;
 mod types;
 
 #[cfg(target_arch = "wasm32")]
@@ -70,6 +72,14 @@ pub fn game_config(asset_base: &str) -> GameConfig {
         .with_startup_splashes(STARTUP_CARDS)
         .with_window_icon(WINDOW_ICON)
         .with_asset_base_path(asset_base)
+        .with_touch_controls(
+            // Player one's own tong is the bottom one: up bites. A phone in a Party Room is
+            // the top one's, so its page names the same two the other way round.
+            TouchControls::new(TouchLayout::HorizontalPaddle)
+                .with_button(GameAction::MoveUp, "Bite")
+                .with_button(GameAction::MoveDown, "Open")
+                .with_button(GameAction::Action1, "Launch"),
+        )
 }
 
 /// Load one synced sheet by the path its spec names. Fail-loud: the sheets ship with

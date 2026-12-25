@@ -25,7 +25,7 @@
       "start_frequency_hz": 110.0,
       "end_frequency_hz": 110.0,
       "amplitude": 0.52,
-      "detune_cents": 700.0
+      "detune_cents": 1200.0
     },
     {
       "waveform": "noise",

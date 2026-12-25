@@ -37,7 +37,7 @@ def rms(samples):
 def main():
     PREVIEWS.mkdir(exist_ok=True)
     dense = []
-    for step in range(1100):
+    for step in range(1290):
         second = step/10
         if step % 100 < 60:
             dense.extend([(second,'brick',3),(second,'armor',5)])
@@ -52,7 +52,7 @@ def main():
     subprocess.run(['cargo','build','--manifest-path',str(ENGINE/'Cargo.toml'),'-p','music_midi','--example','audition'],check=True)
     tool = ENGINE/'target/debug/examples/audition'
     for recipe in ['idle','sparse','dense']:
-        render(tool,recipe,111,recipe)
+        render(tool,recipe,129,recipe)
     render(tool,'idle',8,'demo-idle')
     parameters, idle = read_audio('demo-idle')
     for action in ACTIONS:

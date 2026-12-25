@@ -1,0 +1,76 @@
+{
+  "name": "glocken_melody",
+  "sample_rate": 32000,
+  "seed": 7202,
+  "gain": 0.32,
+  "duration_seconds": 1.6,
+  "pitch_tracking": true,
+  "envelope": {
+    "attack_seconds": 0.0,
+    "decay_seconds": 0.0,
+    "sustain_level": 1.0,
+    "release_seconds": 0.16
+  },
+  "velocity_exponent": 0.0,
+  "modal_one_shot": true,
+  "oscillator_mode": "mix",
+  "oscillators": [
+    {
+      "waveform": "sine",
+      "start_frequency_hz": 440.0,
+      "end_frequency_hz": 440.0,
+      "amplitude": 0.0,
+      "detune_cents": -11.0
+    }
+  ],
+  "modal_partials": [
+    {
+      "ratio": 1.0,
+      "amplitude": 0.115,
+      "decay_seconds": 0.65,
+      "pitch_gain_per_octave": 0.22036
+    },
+    {
+      "ratio": 1.99,
+      "amplitude": 0.07,
+      "decay_seconds": 1.0,
+      "pitch_gain_per_octave": 0.91397
+    },
+    {
+      "ratio": 2.995,
+      "amplitude": 0.055,
+      "decay_seconds": 1.2,
+      "pitch_gain_per_octave": 0.37451
+    },
+    {
+      "ratio": 3.99,
+      "amplitude": 0.02,
+      "decay_seconds": 1.1,
+      "pitch_gain_per_octave": -0.34974
+    },
+    {
+      "ratio": 5.0,
+      "amplitude": 0.0052489566,
+      "decay_seconds": 1.2,
+      "pitch_gain_per_octave": -0.27798
+    },
+    {
+      "ratio": 6.0,
+      "amplitude": 0.022,
+      "decay_seconds": 1.0,
+      "pitch_gain_per_octave": -0.55646
+    },
+    {
+      "ratio": 8.0,
+      "amplitude": 0.006,
+      "decay_seconds": 1.2,
+      "pitch_gain_per_octave": -0.5
+    },
+    {
+      "ratio": 9.095,
+      "amplitude": 0.009,
+      "decay_seconds": 1.2,
+      "pitch_gain_per_octave": -0.50568
+    }
+  ]
+}

@@ -1,213 +1,424 @@
 {
   "version": 1,
-  "name": "Shelf Breaker",
+  "name": "Twin Suns",
   "copyright": "Original AI synthesis; Be Insiculous; CC0-1.0",
   "presets": [
     {
-      "name": "shelf_bass",
+      "name": "intro_bell",
       "bank": 0,
-      "program": 0,
+      "program": 10,
       "zones": [
         {
-          "wav": "rendered/shelf_bass_40.wav",
+          "wav": "rendered/intro_bell_64.wav",
+          "keys": [
+            64,
+            64
+          ],
+          "root": 64,
+          "release_seconds": 0.15,
+          "longest_note_seconds": 1.02
+        },
+        {
+          "wav": "rendered/intro_bell_69.wav",
+          "keys": [
+            69,
+            69
+          ],
+          "root": 69,
+          "release_seconds": 0.15,
+          "longest_note_seconds": 0.52
+        },
+        {
+          "wav": "rendered/intro_bell_71.wav",
+          "keys": [
+            71,
+            71
+          ],
+          "root": 71,
+          "release_seconds": 0.15,
+          "longest_note_seconds": 0.52
+        },
+        {
+          "wav": "rendered/intro_bell_72.wav",
+          "keys": [
+            72,
+            72
+          ],
+          "root": 72,
+          "release_seconds": 0.15,
+          "longest_note_seconds": 0.52
+        },
+        {
+          "wav": "rendered/intro_bell_74.wav",
+          "keys": [
+            74,
+            74
+          ],
+          "root": 74,
+          "release_seconds": 0.15,
+          "longest_note_seconds": 0.52
+        },
+        {
+          "wav": "rendered/intro_bell_76.wav",
+          "keys": [
+            76,
+            76
+          ],
+          "root": 76,
+          "release_seconds": 0.15,
+          "longest_note_seconds": 1.02
+        }
+      ]
+    },
+    {
+      "name": "slow_bass",
+      "bank": 0,
+      "program": 38,
+      "zones": [
+        {
+          "wav": "rendered/slow_bass_40.wav",
           "keys": [
             40,
             40
           ],
           "root": 40,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
+          "longest_note_seconds": 1.02
         },
         {
-          "wav": "rendered/shelf_bass_43.wav",
+          "wav": "rendered/slow_bass_43.wav",
           "keys": [
             43,
             43
           ],
           "root": 43,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
+          "longest_note_seconds": 0.52
         },
         {
-          "wav": "rendered/shelf_bass_47.wav",
+          "wav": "rendered/slow_bass_45.wav",
+          "keys": [
+            45,
+            45
+          ],
+          "root": 45,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.52
+        },
+        {
+          "wav": "rendered/slow_bass_47.wav",
           "keys": [
             47,
             47
           ],
           "root": 47,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
+          "longest_note_seconds": 0.27
         },
         {
-          "wav": "rendered/shelf_bass_50.wav",
+          "wav": "rendered/slow_bass_48.wav",
           "keys": [
-            50,
-            50
+            48,
+            48
           ],
-          "root": 50,
+          "root": 48,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
+          "longest_note_seconds": 1.27
         }
       ]
     },
     {
-      "name": "rising_glass",
+      "name": "glocken_melody",
       "bank": 0,
-      "program": 1,
+      "program": 14,
       "zones": [
         {
-          "wav": "rendered/rising_glass_64.wav",
+          "wav": "rendered/glocken_melody_81.wav",
+          "keys": [
+            81,
+            81
+          ],
+          "root": 81,
+          "release_seconds": 0.16,
+          "longest_note_seconds": 1.02
+        },
+        {
+          "wav": "rendered/glocken_melody_83.wav",
+          "keys": [
+            83,
+            83
+          ],
+          "root": 83,
+          "release_seconds": 0.16,
+          "longest_note_seconds": 1.52
+        },
+        {
+          "wav": "rendered/glocken_melody_84.wav",
+          "keys": [
+            84,
+            84
+          ],
+          "root": 84,
+          "release_seconds": 0.16,
+          "longest_note_seconds": 1.52
+        },
+        {
+          "wav": "rendered/glocken_melody_88.wav",
+          "keys": [
+            88,
+            88
+          ],
+          "root": 88,
+          "release_seconds": 0.16,
+          "longest_note_seconds": 1.02
+        }
+      ]
+    },
+    {
+      "name": "shimmer_arp",
+      "bank": 0,
+      "program": 98,
+      "zones": [
+        {
+          "wav": "rendered/shimmer_arp_84.wav",
+          "keys": [
+            84,
+            84
+          ],
+          "root": 84,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.27
+        },
+        {
+          "wav": "rendered/shimmer_arp_88.wav",
+          "keys": [
+            88,
+            88
+          ],
+          "root": 88,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.27
+        },
+        {
+          "wav": "rendered/shimmer_arp_91.wav",
+          "keys": [
+            91,
+            91
+          ],
+          "root": 91,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.52
+        },
+        {
+          "wav": "rendered/shimmer_arp_93.wav",
+          "keys": [
+            93,
+            93
+          ],
+          "root": 93,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.52
+        },
+        {
+          "wav": "rendered/shimmer_arp_95.wav",
+          "keys": [
+            95,
+            95
+          ],
+          "root": 95,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.52
+        },
+        {
+          "wav": "rendered/shimmer_arp_96.wav",
+          "keys": [
+            96,
+            96
+          ],
+          "root": 96,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.52
+        },
+        {
+          "wav": "rendered/shimmer_arp_100.wav",
+          "keys": [
+            100,
+            100
+          ],
+          "root": 100,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.52
+        }
+      ]
+    },
+    {
+      "name": "drop_bass",
+      "bank": 0,
+      "program": 39,
+      "zones": [
+        {
+          "wav": "rendered/drop_bass_40.wav",
+          "keys": [
+            40,
+            40
+          ],
+          "root": 40,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 1.02
+        },
+        {
+          "wav": "rendered/drop_bass_43.wav",
+          "keys": [
+            43,
+            43
+          ],
+          "root": 43,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.52
+        },
+        {
+          "wav": "rendered/drop_bass_45.wav",
+          "keys": [
+            45,
+            45
+          ],
+          "root": 45,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.52
+        },
+        {
+          "wav": "rendered/drop_bass_47.wav",
+          "keys": [
+            47,
+            47
+          ],
+          "root": 47,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.27
+        },
+        {
+          "wav": "rendered/drop_bass_48.wav",
+          "keys": [
+            48,
+            48
+          ],
+          "root": 48,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 1.52
+        }
+      ]
+    },
+    {
+      "name": "max_nasty",
+      "bank": 0,
+      "program": 80,
+      "zones": [
+        {
+          "wav": "rendered/max_nasty_64.wav",
           "keys": [
             64,
             64
           ],
           "root": 64,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
+          "longest_note_seconds": 1.02
         },
         {
-          "wav": "rendered/rising_glass_67.wav",
+          "wav": "rendered/max_nasty_67.wav",
           "keys": [
             67,
             67
           ],
           "root": 67,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
+          "longest_note_seconds": 0.52
         },
         {
-          "wav": "rendered/rising_glass_71.wav",
+          "wav": "rendered/max_nasty_69.wav",
+          "keys": [
+            69,
+            69
+          ],
+          "root": 69,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.52
+        },
+        {
+          "wav": "rendered/max_nasty_71.wav",
           "keys": [
             71,
             71
           ],
           "root": 71,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
+          "longest_note_seconds": 0.27
         },
         {
-          "wav": "rendered/rising_glass_74.wav",
+          "wav": "rendered/max_nasty_72.wav",
           "keys": [
-            74,
-            74
+            72,
+            72
           ],
-          "root": 74,
+          "root": 72,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
-        },
-        {
-          "wav": "rendered/rising_glass_76.wav",
-          "keys": [
-            76,
-            76
-          ],
-          "root": 76,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
-        },
-        {
-          "wav": "rendered/rising_glass_79.wav",
-          "keys": [
-            79,
-            79
-          ],
-          "root": 79,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
-        },
-        {
-          "wav": "rendered/rising_glass_83.wav",
-          "keys": [
-            83,
-            83
-          ],
-          "root": 83,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
-        },
-        {
-          "wav": "rendered/rising_glass_86.wav",
-          "keys": [
-            86,
-            86
-          ],
-          "root": 86,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
+          "longest_note_seconds": 1.52
         }
       ]
     },
     {
-      "name": "dust_chord",
-      "bank": 0,
-      "program": 2,
-      "zones": [
-        {
-          "wav": "rendered/dust_chord_52.wav",
-          "keys": [
-            52,
-            52
-          ],
-          "root": 52,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
-        },
-        {
-          "wav": "rendered/dust_chord_59.wav",
-          "keys": [
-            59,
-            59
-          ],
-          "root": 59,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
-        },
-        {
-          "wav": "rendered/dust_chord_62.wav",
-          "keys": [
-            62,
-            62
-          ],
-          "root": 62,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
-        }
-      ]
-    },
-    {
-      "name": "Shelf drums",
+      "name": "Twin Suns drums",
       "bank": 128,
       "program": 0,
       "zones": [
         {
-          "wav": "rendered/break_kick_36.wav",
+          "wav": "rendered/maxwell_drums_36.wav",
           "keys": [
             36,
             36
           ],
           "root": 36,
-          "release_seconds": 0.12,
+          "release_seconds": 0.1,
+          "longest_note_seconds": 0.14
+        },
+        {
+          "wav": "rendered/maxwell_drums_37.wav",
+          "keys": [
+            37,
+            37
+          ],
+          "root": 37,
+          "release_seconds": 0.08,
           "longest_note_seconds": 0.09
         },
         {
-          "wav": "rendered/break_snare_38.wav",
+          "wav": "rendered/maxwell_drums_38.wav",
           "keys": [
             38,
             38
           ],
           "root": 38,
-          "release_seconds": 0.09,
-          "longest_note_seconds": 0.09
+          "release_seconds": 0.018,
+          "longest_note_seconds": 0.025
         },
         {
-          "wav": "rendered/shaker_42.wav",
+          "wav": "rendered/maxwell_drums_39.wav",
           "keys": [
-            42,
-            42
+            39,
+            39
           ],
-          "root": 42,
-          "release_seconds": 0.04,
-          "longest_note_seconds": 0.04
+          "root": 39,
+          "release_seconds": 0.12,
+          "longest_note_seconds": 0.18
+        },
+        {
+          "wav": "rendered/maxwell_drums_51.wav",
+          "keys": [
+            51,
+            51
+          ],
+          "root": 51,
+          "release_seconds": 0.25,
+          "longest_note_seconds": 0.5
         }
       ]
     },
@@ -217,16 +428,6 @@
       "program": 56,
       "zones": [
         {
-          "wav": "rendered/brick_glass_71.wav",
-          "keys": [
-            71,
-            71
-          ],
-          "root": 71,
-          "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
-        },
-        {
           "wav": "rendered/brick_glass_74.wav",
           "keys": [
             74,
@@ -234,7 +435,7 @@
           ],
           "root": 74,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
+          "longest_note_seconds": 0.52
         },
         {
           "wav": "rendered/brick_glass_76.wav",
@@ -244,7 +445,7 @@
           ],
           "root": 76,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
+          "longest_note_seconds": 0.52
         },
         {
           "wav": "rendered/brick_glass_79.wav",
@@ -254,17 +455,17 @@
           ],
           "root": 79,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
+          "longest_note_seconds": 0.52
         },
         {
-          "wav": "rendered/brick_glass_83.wav",
+          "wav": "rendered/brick_glass_81.wav",
           "keys": [
-            83,
-            83
+            81,
+            81
           ],
-          "root": 83,
+          "root": 81,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
+          "longest_note_seconds": 0.1242
         },
         {
           "wav": "rendered/brick_glass_86.wav",
@@ -274,7 +475,17 @@
           ],
           "root": 86,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
+          "longest_note_seconds": 0.12
+        },
+        {
+          "wav": "rendered/brick_glass_88.wav",
+          "keys": [
+            88,
+            88
+          ],
+          "root": 88,
+          "release_seconds": 0.05,
+          "longest_note_seconds": 0.52
         }
       ]
     },
@@ -291,7 +502,7 @@
           ],
           "root": 74,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
+          "longest_note_seconds": 0.12
         },
         {
           "wav": "rendered/foil_crunch_76.wav",
@@ -301,7 +512,7 @@
           ],
           "root": 76,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
+          "longest_note_seconds": 0.12
         },
         {
           "wav": "rendered/foil_crunch_79.wav",
@@ -311,17 +522,17 @@
           ],
           "root": 79,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
+          "longest_note_seconds": 0.12
         },
         {
-          "wav": "rendered/foil_crunch_83.wav",
+          "wav": "rendered/foil_crunch_81.wav",
           "keys": [
-            83,
-            83
+            81,
+            81
           ],
-          "root": 83,
+          "root": 81,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
+          "longest_note_seconds": 0.12
         },
         {
           "wav": "rendered/foil_crunch_86.wav",
@@ -331,7 +542,7 @@
           ],
           "root": 86,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
+          "longest_note_seconds": 0.12
         }
       ]
     },
@@ -348,7 +559,7 @@
           ],
           "root": 52,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
+          "longest_note_seconds": 0.27
         },
         {
           "wav": "rendered/tong_bounce_55.wav",
@@ -358,17 +569,17 @@
           ],
           "root": 55,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
+          "longest_note_seconds": 0.27
         },
         {
-          "wav": "rendered/tong_bounce_59.wav",
+          "wav": "rendered/tong_bounce_57.wav",
           "keys": [
-            59,
-            59
+            57,
+            57
           ],
-          "root": 59,
+          "root": 57,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
+          "longest_note_seconds": 0.27
         },
         {
           "wav": "rendered/tong_bounce_62.wav",
@@ -378,7 +589,7 @@
           ],
           "root": 62,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
+          "longest_note_seconds": 0.27
         }
       ]
     },
@@ -395,17 +606,17 @@
           ],
           "root": 40,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
+          "longest_note_seconds": 0.395
         },
         {
-          "wav": "rendered/fallen_shelf_47.wav",
+          "wav": "rendered/fallen_shelf_45.wav",
           "keys": [
-            47,
-            47
+            45,
+            45
           ],
-          "root": 47,
+          "root": 45,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
+          "longest_note_seconds": 0.395
         }
       ]
     },
@@ -422,7 +633,7 @@
           ],
           "root": 74,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
+          "longest_note_seconds": 0.0565
         },
         {
           "wav": "rendered/tong_slide_76.wav",
@@ -432,7 +643,7 @@
           ],
           "root": 76,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
+          "longest_note_seconds": 0.0565
         },
         {
           "wav": "rendered/tong_slide_79.wav",
@@ -442,17 +653,17 @@
           ],
           "root": 79,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
+          "longest_note_seconds": 0.0565
         },
         {
-          "wav": "rendered/tong_slide_83.wav",
+          "wav": "rendered/tong_slide_81.wav",
           "keys": [
-            83,
-            83
+            81,
+            81
           ],
-          "root": 83,
+          "root": 81,
           "release_seconds": 0.05,
-          "longest_note_seconds": 0.54
+          "longest_note_seconds": 0.0565
         }
       ]
     }

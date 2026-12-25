@@ -177,7 +177,7 @@ fn movement_coexists_with_paddle_brick_and_clear_in_the_same_physics_frame() {
 fn original_score_harmony_loop_end_and_independent_movement_cursor() {
     let assets = repository_assets();
     let file = music_midi::parse_song_file(
-        "Shelf Breaker",
+        "Twin Suns",
         &std::fs::read_to_string(assets.join(format!("{SONG_PATH}.ron"))).unwrap(),
     )
     .unwrap();
@@ -226,8 +226,8 @@ fn original_score_harmony_loop_end_and_independent_movement_cursor() {
             }
         }
     }
-    assert_eq!(backing, [2, 4, 7, 11].into_iter().collect());
-    assert_eq!(cues, backing);
+    assert_eq!(backing, [0, 2, 4, 7, 9, 11].into_iter().collect());
+    assert_eq!(cues, [2, 4, 7, 9].into_iter().collect());
     for cue in &cues {
         for background in &backing {
             assert!(![1, 6, 11].contains(&((cue + 12 - background) % 12)));

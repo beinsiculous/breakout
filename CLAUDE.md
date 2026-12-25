@@ -50,7 +50,7 @@ This is a single-crate game (`insiculous_breakout`) built on the in-house `insic
 - `gameplay/` — `mod.rs` (frame orchestration + pause gate + the F1 collider overlay), `paddles.rs` (input, the jaw's asks and machine, the body dressed in the drawn pose, offset-based bounce aim and the chomp, the tongs' placement and facing), `balls.rs` (serve glue, launch, velocity maintenance, loss, the splash and the scowl), `bricks.rs` (hit resolution + `brick_bounce_velocity`, the foil tearing), `flow.rs` (state transitions, win detection, visibility, the backdrop's theme, the one-shots' drain)
 - `power_ups.rs` — what candies DO (multiball / wrecking / insiculous), the collect one-shot, the wrecking sheet swap; tracking mechanics come from the engine's `Pickups<K>` / `EffectTimer`
 - `menu.rs` — menu input handlers + `start_game()` (the match-start reset, which also re-aims the song)
-- `music.rs` — Shelf Breaker: the seven bindings, the moments that trigger them, the game's counts and the beat pulse, over the engine's `GameMusic` (§ Music below)
+- `music.rs` — Twin Suns: the seven bindings, the moments that trigger them, the game's counts and the beat pulse, over the engine's `GameMusic` (§ Music below)
 - `drawing.rs` — all UI (MenuPanel menus, HUD, game-over panel, pause overlay)
 - `effects.rs` — particle burst configs; `chaos_theme.rs` — the Normal-mode palette over the engine's `ChaosTheme` (the grid colour, and the menu panels' background and border)
 - `scripts/regenerate_levels.py` — the stock scene normalizer. `--check` verifies the shared prefab format
@@ -192,18 +192,20 @@ with the former `beinsiculous.games.breakout.*` keys read at boot.
 - Sheet clip names (`.sheet.ron` sidecars) are the stable API between art and code; `types.rs`
   spells each one once.
 
-## Music (Shelf Breaker, 2026-11)
+## Music (Twin Suns, 2026-12)
 
-The Food Pyramid plays the original *Shelf Breaker*: 32 bars in E minor, 140 BPM,
-4/4, with a climbing sixteenth-note hook, heavy bass, crunchy breaks, reduced middle
-and full reprise. `src/music.rs` routes game events over engine `GameMusic`; its
-existing lifecycle/order tests remain in `src/music_tests.rs`, with movement and
-harmony tests in `src/music_movement_tests.rs`.
+The Food Pyramid plays the 32-bar loopable arcade arrangement of **Twin Suns**:
+120 BPM, 4/4, E minor (`64.0`-second loop ending cleanly at tick `61440`), featuring
+`Intro Bell`, modal `GlockenBlocks`, `Shimmer Arp`, `-1189c` `Evil-303` `Drop Bass`,
++1-octave `Max Nasty` lead (`E4..C5`), and `maxwell` breakbeat drums. `src/music.rs`
+routes game events over engine `GameMusic`; existing lifecycle/order tests live in
+`src/music_tests.rs`, with movement and harmony tests in `src/music_movement_tests.rs`.
 
 - The score is `assets/ai/music/ai_food_pyramid.mid`; its sidecar is saved exclusively
-  through SongDocument. MIDI Evil sources, original patches, recipes and deterministic
-  regeneration are in `music-source/`. Pitched backing and cues share E/G/B/D; the
-  last real backing note ends at tick 61440. Background tracks are separate from cues.
+  through `SongDocument`. MIDI Evil sources, original patches, recipes and deterministic
+  regeneration are in `music-source/`. Backing uses E minor / C major natural
+  `[0, 2, 4, 7, 9, 11]`; all six cue tracks use `{D, E, G, A}` (`[2, 4, 7, 9]`) with
+  no semitone or tritone clashes. Background tracks are separate from cues.
 - Backing plays from init through menus, pause and game over. Game pause never pauses
   the conductor. All parts are unquantized for immediate feedback.
 

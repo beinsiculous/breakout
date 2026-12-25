@@ -1,0 +1,62 @@
+{
+  "name": "intro_bell",
+  "sample_rate": 32000,
+  "seed": 7200,
+  "gain": 0.24,
+  "duration_seconds": 1.2,
+  "pitch_tracking": true,
+  "envelope": {
+    "attack_seconds": 0.008,
+    "decay_seconds": 1.1,
+    "sustain_level": 0.18,
+    "release_seconds": 0.15
+  },
+  "oscillator_mode": "mix",
+  "oscillators": [
+    {
+      "waveform": "triangle",
+      "start_frequency_hz": 440.0,
+      "end_frequency_hz": 440.0,
+      "amplitude": 0.72,
+      "detune_cents": 0.0
+    },
+    {
+      "waveform": "sine",
+      "start_frequency_hz": 440.0,
+      "end_frequency_hz": 440.0,
+      "amplitude": 0.3,
+      "detune_cents": 2.5
+    }
+  ],
+  "filter": {
+    "mode": "low_pass",
+    "cutoff_hz": 1850.0,
+    "envelope_amount": 0.28,
+    "resonance": 0.03,
+    "stages": 2,
+    "key_tracking": true,
+    "key_tracking_ratio": 0.65
+  },
+  "filter_envelope": {
+    "attack_seconds": 0.004,
+    "decay_seconds": 0.45,
+    "sustain_level": 0.35,
+    "release_seconds": 0.15
+  },
+  "lfo": {
+    "rate_hz": 0.65,
+    "phase_sync": "off",
+    "destination": "pitch",
+    "waveform": "sine",
+    "depth_cents": 3.0,
+    "fade_in_seconds": 0.15
+  },
+  "delay": {
+    "time_seconds": 0.125,
+    "feedback": 0.2,
+    "mix": 0.2,
+    "mode": "stereo_cross",
+    "right_time_ratio": 0.75,
+    "tail_seconds": 0.15
+  }
+}

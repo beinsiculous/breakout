@@ -379,7 +379,7 @@ fn a_beat_ripples_under_the_tongs_while_the_match_runs_and_never_under_the_pause
         std::thread::sleep(Duration::from_millis(600));
         harness.step(FRAME, &[]);
     }
-    assert!(pulsed(&harness) > before, "a beat every 0.429 s at 140 BPM, while serving");
+    assert!(pulsed(&harness) > before, "a beat every 0.500 s at 120 BPM, while serving");
 
     key(&mut harness, KeyCode::Escape);
     let paused_at = pulsed(&harness);

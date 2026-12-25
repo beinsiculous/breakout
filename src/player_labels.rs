@@ -8,18 +8,18 @@ use engine_core::{players_menu::markers, prelude::*};
 const PANEL: Color = Color::new(0.075, 0.06, 0.12, 0.97);
 const INK: Color = Color::new(1., 0.96, 0.82, 1.);
 
-fn caption(ui: &mut UIContext, text: &str, area: Rect, tint: Color) {
-    let width = ui.measure_text_styled(text, 15.).x;
-    let size = 15. * ((area.width - 4.) / width.max(1.)).min(1.);
+fn caption(ui: &mut UIContext, text: &str, area: Rect, tint: Color, target_size: f32) {
+    let width = ui.measure_text_styled(text, target_size).x;
+    let size = target_size * ((area.width - 4.) / width.max(1.)).min(1.);
     ui.label_in_bounds_styled(text, area, TextAlign::Center, tint, size, 0.);
 }
 
-fn plate(view: Rect, camera: &Camera, point: Vec2, index: usize) -> Option<Rect> {
+fn plate(view: Rect, camera: &Camera, point: Vec2, index: usize, rail_height: f32) -> Option<Rect> {
     let center = camera.world_to_screen(point).round();
     let half_width = PADDLE_W * 0.5 * camera.zoom;
     if !view.expand(half_width).contains(center)
-        || center.y < view.top() + RAIL_HEIGHT + 9.
-        || center.y > view.bottom() - RAIL_HEIGHT - 9.
+        || center.y < view.top() + rail_height + 9.
+        || center.y > view.bottom() - rail_height - 9.
         || view.width < 160.
     {
         return None;
@@ -36,7 +36,7 @@ fn plate(view: Rect, camera: &Camera, point: Vec2, index: usize) -> Option<Rect>
 }
 
 impl BreakoutGame {
-    fn draw_identity(&self, ui: &mut UIContext, index: usize, area: Rect) {
+    fn draw_identity(&self, ui: &mut UIContext, index: usize, area: Rect, rail_height: f32) {
         let Some(players) = &self.wardrobe else {
             return;
         };
@@ -50,15 +50,15 @@ impl BreakoutGame {
             .copied()
             .unwrap_or(0);
         ui.image_region_rotated(
-            Rect::new(area.x + 2., area.y, 24., RAIL_HEIGHT),
+            Rect::new(area.x + 2., area.y, 24., rail_height),
             sheet.texture.id,
             Color::WHITE,
             sheet.grid.uv_rect(frame),
             PREVIEW_TURN,
         );
-        let number = Rect::new(area.x + 28., area.y, 24., RAIL_HEIGHT);
-        caption(ui, ["P1", "P2"][index], number, INK);
-        let rest = Rect::new(number.right() + 2., area.y, area.width - 54., RAIL_HEIGHT);
+        let number = Rect::new(area.x + 28., area.y, 24., rail_height);
+        caption(ui, ["P1", "P2"][index], number, INK, 15.);
+        let rest = Rect::new(number.right() + 2., area.y, area.width - 54., rail_height);
         if let Some(name) = players.label(index) {
             engine_core::players_menu::names::draw_name(ui, &name, rest, TextAlign::Left, INK);
         }
@@ -70,7 +70,14 @@ impl BreakoutGame {
             visible.center(),
             visible.size().min(Vec2::new(WIN_W, WIN_H)),
         );
-        if view.width < 200. || view.height < RAIL_HEIGHT * 2. {
+        let scaled = ctx.touch.menu_scale() > 1.0;
+        let text_size = ctx.touch.hud_font_size(15., 12.);
+        let rail_height = if scaled {
+            (text_size + 3.).clamp(RAIL_HEIGHT, 28.)
+        } else {
+            RAIL_HEIGHT
+        };
+        if view.width < 200. || view.height < rail_height * 2. {
             return;
         }
         let coop = self.mode == GameMode::TwoPlayerCoop;
@@ -78,13 +85,66 @@ impl BreakoutGame {
         let camera = ctx.game_ui_camera();
         let plates = [0, 1].map(|index| {
             let position = entity_position(ctx.world, tongs[index]?)?;
-            plate(view, &camera, position, index)
+            plate(view, &camera, position, index, rail_height)
         });
         markers::draw(ctx.ui, plates);
-        let top = Rect::new(view.x, view.y, view.width, RAIL_HEIGHT);
-        let bottom = Rect::new(view.x, view.bottom() - RAIL_HEIGHT, view.width, RAIL_HEIGHT);
+        let top = Rect::new(view.x, view.y, view.width, rail_height);
+        let bottom = Rect::new(view.x, view.bottom() - rail_height, view.width, rail_height);
         ctx.ui.rect(top, PANEL);
         ctx.ui.rect(bottom, PANEL);
+        let score = format!("SCORE {}", self.score);
+        let lives = format!("LIVES {}", "* ".repeat(self.lives as usize).trim_end());
+        if scaled {
+            let cell = view.width / 3.;
+            let top_column = |index: usize| {
+                Rect::new(top.x + index as f32 * cell, top.y, cell, rail_height)
+            };
+            let bottom_column = |index: usize| {
+                Rect::new(bottom.x + index as f32 * cell, bottom.y, cell, rail_height)
+            };
+            caption(ctx.ui, &score, top_column(0), INK, text_size);
+            if coop {
+                caption(ctx.ui, "CO-OP", top_column(1), INK, text_size);
+            } else {
+                self.draw_identity(ctx.ui, 0, top_column(1), rail_height);
+            }
+            caption(ctx.ui, &lives, top_column(2), INK, text_size);
+            if self.combo >= 3 {
+                caption(
+                    ctx.ui,
+                    &format!("COMBO x{}", self.combo),
+                    bottom_column(0),
+                    INK,
+                    text_size,
+                );
+            } else if coop {
+                self.draw_identity(ctx.ui, 0, bottom_column(0), rail_height);
+            }
+            let theme = theme_for(self.chaos_mode);
+            if let Some(banner) = theme.banner_text {
+                let color = theme.banner_color;
+                caption(
+                    ctx.ui,
+                    banner,
+                    bottom_column(1),
+                    Color::new(color.x, color.y, color.z, color.w),
+                    text_size,
+                );
+            }
+            if self.wrecking_active() {
+                let color = WRECKING_LABEL_COLOR;
+                caption(
+                    ctx.ui,
+                    &format!("WRECKING {:.1}s", self.wrecking.remaining()),
+                    bottom_column(2),
+                    Color::new(color.x, color.y, color.z, color.w),
+                    text_size,
+                );
+            } else if coop {
+                self.draw_identity(ctx.ui, 1, bottom_column(2), rail_height);
+            }
+            return;
+        }
         let width = 0.41 * view.width;
         let column = |line: Rect, index: usize| {
             let cell = (view.width - width) / 3.;
@@ -92,26 +152,25 @@ impl BreakoutGame {
                 line.x + width + index as f32 * cell,
                 line.y,
                 cell,
-                RAIL_HEIGHT,
+                rail_height,
             )
         };
-        self.draw_identity(ctx.ui, 0, Rect::new(bottom.x, bottom.y, width, RAIL_HEIGHT));
+        self.draw_identity(ctx.ui, 0, Rect::new(bottom.x, bottom.y, width, rail_height), rail_height);
         if coop {
-            self.draw_identity(ctx.ui, 1, Rect::new(top.x, top.y, width, RAIL_HEIGHT));
+            self.draw_identity(ctx.ui, 1, Rect::new(top.x, top.y, width, rail_height), rail_height);
         }
-        let score = format!("SCORE {}", self.score);
-        let lives = format!("LIVES {}", "* ".repeat(self.lives as usize).trim_end());
-        caption(ctx.ui, &score, column(top, 0), INK);
+        caption(ctx.ui, &score, column(top, 0), INK, text_size);
         if coop {
-            caption(ctx.ui, "CO-OP", column(top, 1), INK);
+            caption(ctx.ui, "CO-OP", column(top, 1), INK, text_size);
         }
-        caption(ctx.ui, &lives, column(top, 2), INK);
+        caption(ctx.ui, &lives, column(top, 2), INK, text_size);
         if self.combo >= 3 {
             caption(
                 ctx.ui,
                 &format!("COMBO x{}", self.combo),
                 column(bottom, 0),
                 INK,
+                text_size,
             );
         }
         let theme = theme_for(self.chaos_mode);
@@ -122,6 +181,7 @@ impl BreakoutGame {
                 banner,
                 column(bottom, 1),
                 Color::new(color.x, color.y, color.z, color.w),
+                text_size,
             );
         }
         if self.wrecking_active() {
@@ -131,6 +191,7 @@ impl BreakoutGame {
                 &format!("WRECKING {:.1}s", self.wrecking.remaining()),
                 column(bottom, 2),
                 Color::new(color.x, color.y, color.z, color.w),
+                text_size,
             );
         }
     }
@@ -148,12 +209,12 @@ mod tests {
             .into_iter()
             .enumerate()
         {
-            let label = plate(view, &camera, point, index).unwrap();
+            let label = plate(view, &camera, point, index, RAIL_HEIGHT).unwrap();
             let center = camera.world_to_screen(point);
             assert!(view.contains(label.center()));
             assert!((label.center().y - center.y).abs() < 0.01);
             assert!(!label.expand(PADDLE_W * camera.zoom * 0.5).contains(center));
         }
-        assert!(plate(view, &camera, Vec2::new(300., 0.), 1).is_none());
+        assert!(plate(view, &camera, Vec2::new(300., 0.), 1, RAIL_HEIGHT).is_none());
     }
 }

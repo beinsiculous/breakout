@@ -378,4 +378,176 @@ fn restarting_replaces_match_bricks_but_stop_restores_the_open_editor_brick() {
     assert_eq!(harness.world().get::<BrickState>(authored).unwrap().hits_left, 3);
 }
 
+#[test]
+fn coop_double_serves_launch_symmetrically_from_both_sides_without_ball_overlap_drift() {
+    for side in [PaddleSide::Bottom, PaddleSide::Top] {
+        let mut harness = harness(GameMode::TwoPlayerCoop, 2);
+        harness.context(|game, ctx| {
+            game.serving_side = side;
+            let ball = game.ball.expect("serving ball");
+            let position = game.serve_position(ctx.world);
+            game.physics.reset_body(ball, position);
+            if let Some(transform) = ctx.world.get_mut::<Transform2D>(ball) {
+                transform.position = position;
+            }
+        });
+        harness.step(FRAME, &[]);
+        let serve_origin = harness.context(|game, ctx| game.serve_position(ctx.world));
+
+        launch(&mut harness);
+        let primary = harness.game().ball.expect("primary ball");
+        let extra = *harness.game().extra_balls.first().expect("mirrored second ball");
+
+        // Advance several frames before either ball reaches a wall or brick: both
+        // must travel at identical height and opposite horizontal offsets.
+        for frame in 0..8 {
+            harness.step(FRAME, &[]);
+            let primary_position = position_of(harness.world(), primary);
+            let extra_position = position_of(harness.world(), extra);
+            assert!(
+                (primary_position.y - extra_position.y).abs() < POSITION_TOLERANCE,
+                "side {side:?} frame {frame}: balls diverged vertically ({primary_position:?} vs {extra_position:?})"
+            );
+            assert!(
+                ((primary_position.x - serve_origin.x) + (extra_position.x - serve_origin.x)).abs()
+                    < POSITION_TOLERANCE,
+                "side {side:?} frame {frame}: balls lost horizontal mirror symmetry ({primary_position:?} vs {extra_position:?})"
+            );
+        }
+    }
+}
+
+#[test]
+fn coop_double_serve_replay_produces_identical_score_lives_and_ball_positions() {
+    let run_replay = || {
+        let mut harness = title_harness();
+        start_match(&mut harness, GameMode::TwoPlayerCoop, 2);
+        for tick in 0..240usize {
+            let mut events = Vec::new();
+            let phase_p1 = tick % 120;
+            let phase_p2 = (tick + 12) % 120;
+            for (phase, key, press_at, release_at) in [
+                (phase_p1, KeyCode::KeyD, 0, 28),
+                (phase_p1, KeyCode::KeyA, 29, 88),
+                (phase_p1, KeyCode::KeyD, 89, 119),
+                (phase_p1, KeyCode::KeyW, 30, 50),
+                (phase_p1, KeyCode::Space, 0, 4),
+                (phase_p1, KeyCode::Space, 30, 45),
+                (phase_p1, KeyCode::Space, 95, 106),
+                (phase_p2, KeyCode::ArrowLeft, 0, 28),
+                (phase_p2, KeyCode::ArrowRight, 29, 88),
+                (phase_p2, KeyCode::ArrowLeft, 89, 119),
+                (phase_p2, KeyCode::ArrowDown, 30, 50),
+                (phase_p2, KeyCode::Enter, 0, 4),
+                (phase_p2, KeyCode::Enter, 30, 45),
+                (phase_p2, KeyCode::Enter, 95, 106),
+            ] {
+                if phase == press_at {
+                    events.push(InputEvent::KeyPressed(key));
+                }
+                if phase == release_at {
+                    events.push(InputEvent::KeyReleased(key));
+                }
+            }
+            harness.step(FRAME, &events);
+        }
+        let primary = harness.game().ball.map(|entity| position_of(harness.world(), entity));
+        let extras: Vec<Vec2> = harness
+            .game()
+            .extra_balls
+            .iter()
+            .map(|&entity| position_of(harness.world(), entity))
+            .collect();
+        (harness.game().score, harness.game().lives, harness.game().state.clone(), primary, extras)
+    };
+
+    let baseline = run_replay();
+    for attempt in 1..4 {
+        assert_eq!(run_replay(), baseline, "replay attempt {attempt} diverged");
+    }
+}
+
+#[cfg(feature = "editor")]
+#[test]
+fn editor_stop_then_play_resets_match_and_runs_two_clean_coop_cycles() {
+    use editor_integration::EditorGame;
+    use engine_core::test_support::GameHarness;
+
+    let assets = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets");
+    let config = crate::game_config(assets.to_str().expect("the asset path is UTF-8"));
+    let prefs = std::env::temp_dir().join("insiculous_breakout_editor_stop_play_test.json");
+    let editor = EditorGame::new(BreakoutGame::default()).with_prefs_path(prefs);
+    let mut harness = GameHarness::new(editor, config);
+    harness.step(FRAME, &[]);
+
+    // Rename the initial top wall in the editor to verify rebinding never depends
+    // on editable Name values and co-op still opens the top edge cleanly.
+    let top_wall = harness
+        .world()
+        .entities()
+        .into_iter()
+        .find(|&entity| harness.world().get::<Name>(entity).is_some_and(|name| name.0 == "Wall top"))
+        .expect("initial top wall");
+    if let Some(name) = harness.world_mut().get_mut::<Name>(top_wall) {
+        name.0 = "Renamed Ceiling".to_string();
+    }
+
+    let tap = |harness: &mut GameHarness<EditorGame<BreakoutGame>>, key: KeyCode| {
+        harness.step(FRAME, &[InputEvent::KeyPressed(key)]);
+        harness.step(FRAME, &[InputEvent::KeyReleased(key)]);
+    };
+
+    for cycle in 1..=2 {
+        tap(&mut harness, KeyCode::F5);
+        harness.steps(2, FRAME);
+        assert_eq!(
+            harness.game().inner().state,
+            GameState::TitleScreen { selection: 0 },
+            "cycle {cycle} opens on the title screen"
+        );
+        tap(&mut harness, KeyCode::ArrowDown);
+        tap(&mut harness, KeyCode::Enter);
+        tap(&mut harness, KeyCode::Enter);
+        harness.steps(4, FRAME);
+        assert_eq!(harness.game().inner().mode, GameMode::TwoPlayerCoop);
+        assert_eq!(harness.game().inner().state, GameState::Serving);
+        assert!(
+            !match_bricks(harness.world()).is_empty(),
+            "cycle {cycle} spawned match bricks"
+        );
+        assert!(harness.game().inner().paddle_top.is_some());
+        assert!(
+            harness.world().validate_entity(&top_wall).is_err(),
+            "cycle {cycle} co-op removed the renamed top wall"
+        );
+        assert_eq!(harness.achievements().unlocked_count(), 0, "no spurious achievement");
+
+        harness.step(
+            FRAME,
+            &[
+                InputEvent::KeyPressed(KeyCode::ControlLeft),
+                InputEvent::KeyPressed(KeyCode::ShiftLeft),
+            ],
+        );
+        harness.step(FRAME, &[InputEvent::KeyPressed(KeyCode::KeyP)]);
+        harness.step(
+            FRAME,
+            &[
+                InputEvent::KeyReleased(KeyCode::KeyP),
+                InputEvent::KeyReleased(KeyCode::ShiftLeft),
+                InputEvent::KeyReleased(KeyCode::ControlLeft),
+            ],
+        );
+        harness.step(FRAME, &[]);
+        assert_eq!(
+            harness.game().inner().state,
+            GameState::TitleScreen { selection: 0 },
+            "cycle {cycle} Stop returns the game to TitleScreen"
+        );
+        assert!(harness.game().inner().paddle.is_some(), "persistent P1 paddle rebounds after Stop");
+        assert!(harness.game().inner().paddle_top.is_none(), "co-op P2 paddle clears after Stop");
+        assert_eq!(harness.achievements().unlocked_count(), 0, "no spurious achievement after Stop");
+    }
+}
+
 mod wardrobe;

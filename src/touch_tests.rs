@@ -107,3 +107,50 @@ fn the_buttons_launch_bite_and_open() {
         }
     }
 }
+
+#[test]
+fn portrait_phone_score_and_lives_stay_at_least_twelve_css_px_clear_of_the_playfield() {
+    use engine_core::players::{Outfit, Roster, Seat};
+    use engine_core::test_support::DrawCommand;
+
+    for mode in [GameMode::SinglePlayer, GameMode::TwoPlayerCoop] {
+        let mut run = harness(mode, 0);
+        let mut roster = Roster::default();
+        let mut draft = roster.players().clone();
+        let pip = draft.create("Pip", Outfit::new("ice", Some("mustard"))).unwrap();
+        let rue = draft.create("Rue", Outfit::new("candy", Some("berry"))).unwrap();
+        draft.select(Seat::One, Some(pip)).unwrap();
+        draft.select(Seat::Two, Some(rue)).unwrap();
+        roster.apply(&draft).unwrap();
+        run.context(|game, ctx| {
+            game.wardrobe = Some(crate::grips::load_for_roster(ctx, &game.sheets.tong_left, roster));
+        });
+        run.use_phone(PhoneScreen::Portrait);
+        run.steps(2, FRAME);
+        let (scale, view) = run.context(|_, ctx| (ctx.touch.menu_scale(), ctx.game_ui_bounds()));
+        for prefix in ["SCORE ", "LIVES "] {
+            let label = run
+                .ui_commands()
+                .iter()
+                .find_map(|command| match command {
+                    DrawCommand::Text { data, .. } if data.text.starts_with(prefix) => Some(data),
+                    _ => None,
+                })
+                .unwrap_or_else(|| panic!("missing {prefix} in {mode:?}"));
+            assert!(
+                label.height / scale >= 12.0,
+                "{mode:?} {prefix} is {} CSS px",
+                label.height / scale
+            );
+            let bounds = label.glyph_bounds().expect("HUD glyphs");
+            assert!(bounds.left() >= view.left() && bounds.right() <= view.right());
+            assert!(bounds.bottom() <= view.top() + 29.0, "rail stays above top paddle");
+        }
+        let p1_label = run.game().wardrobe.as_ref().unwrap().label(0).expect("P1 label");
+        assert!(run.draws_text(&p1_label), "{mode:?} keeps P1 local name on portrait phone");
+        if mode == GameMode::TwoPlayerCoop {
+            let p2_label = run.game().wardrobe.as_ref().unwrap().label(1).expect("P2 label");
+            assert!(run.draws_text(&p2_label), "co-op keeps P2 local name on portrait phone");
+        }
+    }
+}

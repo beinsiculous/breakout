@@ -258,9 +258,27 @@ impl Default for Sheets {
     }
 }
 
+/// Persistent playfield entity handles captured after `init()` builds the
+/// initial scene, so `on_play_stopped` can rebind without inspecting editable
+/// `Name` components.
+#[derive(Default)]
+pub(crate) struct InitialPlayfield {
+    pub(crate) court: Option<EntityId>,
+    pub(crate) backdrop: Option<EntityId>,
+    pub(crate) paddle: Option<EntityId>,
+    pub(crate) paddle_top: Option<EntityId>,
+    pub(crate) tong: Option<EntityId>,
+    pub(crate) tong_top: Option<EntityId>,
+    pub(crate) bottom_sensor: Option<EntityId>,
+    pub(crate) top_sensor: Option<EntityId>,
+    pub(crate) walls: Vec<EntityId>,
+    pub(crate) wall_strips: Vec<EntityId>,
+}
+
 pub struct BreakoutGame {
     pub(crate) physics: PhysicsSystem,
     pub(crate) sheets: Sheets,
+    pub(crate) initial_playfield: InitialPlayfield,
 
     /// Player 1's paddle body: a kinematic capsule the size of the closed tong.
     pub(crate) paddle: Option<EntityId>,
@@ -345,6 +363,7 @@ impl Default for BreakoutGame {
         Self {
             physics: PhysicsSystem::with_config(PhysicsConfig::top_down()),
             sheets: Sheets::default(),
+            initial_playfield: InitialPlayfield::default(),
             paddle: None,
             paddle_top: None,
             paddle_targets_x: [0.0; 2],

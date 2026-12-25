@@ -72,6 +72,7 @@ pub fn game_config(asset_base: &str) -> GameConfig {
         // The art is 1x with nearest filtering, so snapping every sprite's origin to a
         // whole device pixel is what keeps it crisp at this window size.
         .with_pixel_snap(true)
+        .with_min_playfield_size()
         .with_startup_splashes(STARTUP_CARDS)
         .with_window_icon(WINDOW_ICON)
         .with_asset_base_path(asset_base)
@@ -137,6 +138,18 @@ impl Game for BreakoutGame {
         // rebuild_playfield() at every match start. Solo layout here just so the
         // editor sees a populated scene before play.
         self.rebuild_playfield(ctx.world, GameMode::SinglePlayer);
+        self.initial_playfield = InitialPlayfield {
+            court: self.court,
+            backdrop: self.backdrop,
+            paddle: self.paddle,
+            paddle_top: self.paddle_top,
+            tong: self.tong,
+            tong_top: self.tong_top,
+            bottom_sensor: self.bottom_sensor,
+            top_sensor: self.top_sensor,
+            walls: self.walls.clone(),
+            wall_strips: self.wall_strips.clone(),
+        };
 
         self.music.start(ctx);
         log::info!("food pyramid: init complete");
@@ -167,5 +180,9 @@ impl Game for BreakoutGame {
 
         self.update_entity_visibility(ctx);
         self.draw_ui(ctx);
+    }
+
+    fn on_play_stopped(&mut self, ctx: &mut GameContext) {
+        self.reset_after_editor_stop(ctx);
     }
 }

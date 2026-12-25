@@ -17,5 +17,10 @@ fn main() {
     #[cfg(feature = "editor")]
     editor_integration::run_game_with_editor(BreakoutGame::default(), config).unwrap();
     #[cfg(not(feature = "editor"))]
-    engine_core::prelude::run_game(BreakoutGame::default(), config).unwrap();
+    engine_core::prelude::run_game(
+        BreakoutGame::default()
+            .with_progress_save_path(root.join("saves/food-pyramid_progress.json")),
+        config,
+    )
+    .unwrap();
 }

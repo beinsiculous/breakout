@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Normalize the eight stock Food Pyramid levels to their shared food prefabs.
+"""Normalize the twelve stock Food Pyramid levels to their shared food prefabs.
 
 Coordinates, names and BrickState values come from the scenes themselves.
 The game tests check the stock coordinates, collider sizes and food sheet
@@ -7,7 +7,7 @@ depths against the Rust constants. Custom levels can be edited directly in RON.
 
 Run from the repo root:
 
-    python3 scripts/regenerate_levels.py          # normalize the eight scenes
+    python3 scripts/regenerate_levels.py          # normalize the twelve scenes
     python3 scripts/regenerate_levels.py --check  # check the committed layout format
 """
 
@@ -284,8 +284,8 @@ def generate(scene):
 def main(arguments):
     check = "--check" in arguments
     scene_paths = sorted(SCENES.glob("level*.scene.ron"))
-    if len(scene_paths) != 8:
-        print(f"expected the eight level scenes, found {len(scene_paths)}", file=sys.stderr)
+    if len(scene_paths) != 12:
+        print(f"expected the twelve level scenes, found {len(scene_paths)}", file=sys.stderr)
         return 1
 
     differing = []

@@ -49,17 +49,28 @@ const BOTH_MODES: [GameMode; 2] = [GameMode::SinglePlayer, GameMode::TwoPlayerCo
 #[test]
 fn shipped_level_parses() {
     let scene = load_scene();
-    assert_eq!(scene.name, "Breakout Level 1");
+    assert_eq!(scene.name, "Fruits");
 }
 
 #[test]
 fn every_roster_level_parses_with_valid_bricks() {
+    let expected_tiers = [
+        ("fruits", Food::Watermelon, ChaosMode::Normal),
+        ("veggies", Food::Broccoli, ChaosMode::Normal),
+        ("bread_grains", Food::Baguette, ChaosMode::Insane),
+        ("dairy", Food::CheeseWheel, ChaosMode::Ridiculous),
+        ("meats", Food::Steak, ChaosMode::Ridiculous),
+        ("sweets_fats", Food::Donut, ChaosMode::Insiculous),
+    ];
     for mode in BOTH_MODES {
         let levels = roster(mode);
-        assert_eq!(levels.len(), ChaosMode::ALL.len(), "one level per chaos mode");
-        for (i, def) in levels.iter().enumerate() {
-            assert_eq!(def.mode, ChaosMode::ALL[i], "roster order follows ChaosMode::ALL");
-            assert!(!level_hint(mode, i).is_empty());
+        assert_eq!(levels.len(), expected_tiers.len(), "six pyramid tiers per mode");
+        for (index, def) in levels.iter().enumerate() {
+            let (expected_id, expected_food, expected_mode) = expected_tiers[index];
+            assert_eq!(def.id, expected_id, "tier {index} id");
+            assert_eq!(def.food, expected_food, "tier {index} food");
+            assert_eq!(def.mode, expected_mode, "tier {index} chaos mode");
+            assert!(!level_hint(mode, index).is_empty());
 
             let scene = load_roster_level(def);
             let brick_names: Vec<&str> = scene
@@ -272,42 +283,45 @@ fn scene_bricks(scene: &SceneData) -> Vec<SceneBrick> {
         .collect()
 }
 
-/// Each row of every shipped wall is its tier of the pyramid, read from the brick's
-/// own sheet — the same path the game resolves a scene brick's food through.
+/// Each brick in a shipped tier scene wears that tier's food sheet, read through
+/// the same path the game resolves a scene brick's food through.
 #[test]
-fn every_shipped_brick_in_row_n_is_row_ns_food() {
+fn every_shipped_brick_matches_its_levels_food() {
     for mode in BOTH_MODES {
         for def in roster(mode) {
             for brick in scene_bricks(&load_roster_level(def)) {
-                let row = brick_row_from_name(&brick.name).expect("brick name should parse");
                 let food = brick.sheet.as_deref().and_then(Food::from_sheet_path);
                 assert_eq!(
                     food,
-                    Some(food_for_row(row)),
+                    Some(def.food),
                     "{} in {} plays {:?}",
                     brick.name,
                     def.scene_file,
                     brick.sheet
                 );
-                assert_eq!(brick_food(&brick.name, brick.sheet.as_deref()), food_for_row(row));
+                assert_eq!(brick_food(&brick.name, brick.sheet.as_deref()), def.food);
             }
         }
     }
 }
 
-/// One cell per original brick, read left to right from the top row. Digits are
+/// One cell per stock brick, read left to right from the top row. Digits are
 /// hit counts, M/W/I are one-hit candy bricks and w is a two-hit wrecking brick.
 #[test]
 fn every_shipped_brick_keeps_its_armor_and_drop_at_the_original_cell() {
     let expected = [
         ("level1.scene.ron", ["1111111111", "1111111111", "1111M11111", "1111111111", "1111111111", "1111221111"]),
         ("level1_2p.scene.ron", ["1111111111", "1111111111", "1112222111", "1112222111", "1111111111", "1111111111"]),
-        ("level2.scene.ron", ["1111111111", "111M11M111", "22.2222.22", "22.2222.22", "3331111333", "2.2.2.2.2."]),
-        ("level2_2p.scene.ron", ["1111111111", "1222222221", "3333333333", "3333333333", "1222222221", "1111111111"]),
-        ("level3.scene.ron", ["M.1.1.1.M.", ".W.1.1.W.1", "1.M.2.M.1.", ".1.2I2.1.1", "M.1.2.1.M.", ".1.1.W.1.1"]),
-        ("level3_2p.scene.ron", ["1111I11111", "11M1111M11", "M111W11111", "11111W111M", "11M1111M11", "11111I1111"]),
-        ("level4.scene.ron", ["1111II1111", "1111111111", "33.3333.33", "33.3333.33", "22.2222.22", "2wM1WM1wM2"]),
-        ("level4_2p.scene.ron", ["1111MM1111", "222w22w222", "3333II3333", "3333II3333", "222w22w222", "1111MM1111"]),
+        ("level2.scene.ron", [".11111111.", "111M11M111", "1121111211", ".122W2221.", "..121121..", "...2112..."]),
+        ("level2_2p.scene.ron", [".111M1111.", "1121111211", "1221W11221", "12211W1221", "1121111211", ".1111M111."]),
+        ("level3.scene.ron", ["1111111111", "111M11M111", "22.2222.22", "22.2222.22", "3331111333", "2.2.2.2.2."]),
+        ("level3_2p.scene.ron", ["1111111111", "1222222221", "3333333333", "3333333333", "1222222221", "1111111111"]),
+        ("level4.scene.ron", ["M.1.1.1.M.", ".W.1.1.W.1", "1.M.2.M.1.", ".1.2I2.1.1", "M.1.2.1.M.", ".1.1.W.1.1"]),
+        ("level4_2p.scene.ron", ["1111I11111", "11M1111M11", "M111W11111", "11111W111M", "11M1111M11", "11111I1111"]),
+        ("level5.scene.ron", ["2221I11222", "2M222222M2", "33.w22w.33", "2211W11122", "33.2222.33", "121M11M121"]),
+        ("level5_2p.scene.ron", ["2211M11122", "2w222222w2", "33.3I33.33", "33.33I3.33", "2w222222w2", "22111M1122"]),
+        ("level6.scene.ron", ["1111II1111", "1111111111", "33.3333.33", "33.3333.33", "22.2222.22", "2wM1WM1wM2"]),
+        ("level6_2p.scene.ron", ["1111MM1111", "222w22w222", "3333II3333", "3333II3333", "222w22w222", "1111MM1111"]),
     ];
     let all_levels: Vec<&LevelDef> = BOTH_MODES.iter().flat_map(|&mode| roster(mode)).collect();
     assert_eq!(all_levels.len(), expected.len());
@@ -433,13 +447,13 @@ fn parse_brick_tag_grammar_table() {
     );
 }
 
-/// Prize levels (index 2 and 3) must actually rain power-ups, in both
+/// Upper tiers (Dairy, Meats, Sweets & Fats) must actually rain power-ups, in both
 /// rosters.
 #[test]
 fn prize_levels_have_drop_bricks() {
     for mode in BOTH_MODES {
-        for i in [2usize, 3] {
-            let def = &roster(mode)[i];
+        for tier_index in [TIER_DAIRY, TIER_MEATS, TIER_SWEETS_FATS] {
+            let def = &roster(mode)[tier_index];
             let scene = load_roster_level(def);
             let drops = scene_bricks(&scene).iter().filter(|brick| brick.state.drop.is_some()).count();
             assert!(drops >= 4, "{} has only {drops} drop bricks", def.scene_file);

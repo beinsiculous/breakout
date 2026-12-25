@@ -171,7 +171,7 @@ fn serving_hints_and_combo_fit_above_the_lower_players_name() {
             crate::game_config(base).with_size(width, height),
         );
         run.step(FRAME, &[]);
-        start_match(&mut run, GameMode::TwoPlayerCoop, 2);
+        start_match(&mut run, GameMode::TwoPlayerCoop, crate::levels::TIER_DAIRY);
         run.game_mut().combo = 3;
         run.game_mut().wrecking.start(WRECKING_DURATION);
         run.step(FRAME, &[]);

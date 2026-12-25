@@ -1,7 +1,7 @@
 use engine_core::prelude::*;
 use crate::achievements::DISPLAY_SECTIONS;
 use crate::chaos_theme::theme_for;
-use crate::menu::{achievements_panel, level_select_panel, title_label, TITLE_ITEMS};
+use crate::menu::{achievements_panel, title_label, TITLE_ITEMS};
 use crate::types::*;
 
 /// Fit below the co-op food wall and above the resting ball, even when
@@ -80,27 +80,7 @@ impl BreakoutGame {
     }
 
     fn draw_level_select(&self, ctx: &mut GameContext, selection: u8) {
-        let style = self.menu_style();
-        let roster = crate::levels::roster(self.mode);
-        let panel = level_select_panel("SELECT LEVEL", ctx.window_size, self.mode, ctx.touch.menu_scale());
-        let mut y = panel.begin(ctx.ui, &style);
-        for (i, level) in roster.iter().enumerate() {
-            // Each entry glows in its chaos mode's banner color.
-            let c = theme_for(level.mode).banner_color;
-            y = panel.item_colored(
-                ctx.ui,
-                y,
-                &format!("{} - {}", level.title, level.mode.label()),
-                c,
-                i as u8 == selection,
-                &style,
-            );
-        }
-        panel.hint(
-            ctx.ui,
-            crate::levels::level_hint(self.mode, selection as usize),
-            &style,
-        );
+        self.draw_pyramid_select(ctx, selection);
     }
 
     fn draw_achievements(&self, ctx: &mut GameContext) {
@@ -201,19 +181,7 @@ impl BreakoutGame {
                 serve_help(ctx, &[server, bite, movement]);
             }
             GameState::GameOver { won } => {
-                let msg = if *won { "BOARD CLEARED!" } else { "GAME OVER" };
-                let style = self.menu_style();
-                let panel = MenuPanel::new(msg, Vec2::new(cx, cy), 340.0, 2).scaled(ctx.touch.menu_scale());
-                let mut y = panel.begin(ctx.ui, &style);
-                y = panel.line(ctx.ui, y, &format!("Final score: {}", self.score), &style);
-                let players = ctx.players.for_match(self.mode == GameMode::SinglePlayer);
-                let fire = |player| players.prompt_label(player, GameAction::Action1);
-                let again = match ctx.touch.label(GameAction::Action1) {
-                    Some(button) => format!("{button} to play again"),
-                    None => format!("{} or {} to play again", fire(PlayerId::P1), fire(PlayerId::P2)),
-                };
-                panel.line(ctx.ui, y, &again, &style);
-                panel.hint(ctx.ui, ctx.touch.wording("ESC for title screen", "Menu for title screen"), &style);
+                self.draw_game_over(ctx, *won, cx, cy);
             }
             _ => {}
         }
@@ -223,5 +191,138 @@ impl BreakoutGame {
             let labels = PauseMenuLabels { hint: crate::music::PAUSE_HINT, ..PauseMenuLabels::default() };
             self.pause.draw_labeled_with_settings(ctx, &style, &labels);
         }
+    }
+
+    fn draw_game_over(&self, ctx: &mut GameContext, won: bool, center_x: f32, center_y: f32) {
+        let style = self.menu_style();
+        let players = ctx.players.for_match(self.mode == GameMode::SinglePlayer);
+        let fire = |player| players.prompt_label(player, GameAction::Action1);
+        let again = match ctx.touch.label(GameAction::Action1) {
+            Some(button) => format!("{button} to play again"),
+            None => format!("{} or {} to play again", fire(PlayerId::P1), fire(PlayerId::P2)),
+        };
+
+        if !won {
+            let panel = MenuPanel::new("GAME OVER", Vec2::new(center_x, center_y), 340.0, 2)
+                .scaled(ctx.touch.menu_scale());
+            let mut y = panel.begin(ctx.ui, &style);
+            y = panel.line(ctx.ui, y, &format!("Final score: {}", self.score), &style);
+            panel.line(ctx.ui, y, &again, &style);
+            panel.hint(
+                ctx.ui,
+                ctx.touch.wording("ESC for Food Pyramid", "Menu for Food Pyramid"),
+                &style,
+            );
+            return;
+        }
+
+        let view = ctx.game_ui_bounds();
+        let margin_x = (view.width * 0.05).clamp(12.0, 48.0);
+        let margin_y = (view.height * 0.06).clamp(12.0, 36.0);
+        let panel_width = (view.width - margin_x * 2.0).clamp(260.0, 520.0);
+        let panel_height = (view.height - margin_y * 2.0).clamp(210.0, 340.0);
+        let panel = Rect::centered(view.center(), Vec2::new(panel_width, panel_height));
+        let compact = panel.height < 260.0;
+
+        let panel_bg = Color::new(
+            style.background.x,
+            style.background.y,
+            style.background.z,
+            style.background.w,
+        );
+        let panel_border = Color::new(
+            style.border.x,
+            style.border.y,
+            style.border.z,
+            style.border.w,
+        );
+        ctx.ui.panel_styled(panel, panel_bg, panel_border, 2.0);
+
+        let pad_x = if compact { 12.0 } else { 18.0 };
+        let pad_y = if compact { 8.0 } else { 12.0 };
+        let inner_width = (panel.width - pad_x * 2.0).max(120.0);
+        let inner_left = panel.x + pad_x;
+
+        let headline = self
+            .maxwell_cameo
+            .as_ref()
+            .map_or("TIER CLEARED!", crate::cameo::MaxwellCameo::headline);
+        let taunt = self
+            .maxwell_cameo
+            .as_ref()
+            .map_or(crate::cameo::taunt_line_for(self.selected_level), crate::cameo::MaxwellCameo::taunt_line);
+        let unlock_banner = self
+            .maxwell_cameo
+            .as_ref()
+            .and_then(crate::cameo::MaxwellCameo::unlock_banner);
+        let score_line = format!("Final score: {}", self.score);
+        let hint_line = ctx.touch.wording("ESC for Food Pyramid", "Menu for Food Pyramid");
+
+        let fit_line = |ui: &mut UIContext, text: &str, area: Rect, color: Color, preferred: f32| {
+            let max_height = (area.height - 2.0).max(8.0);
+            let target = preferred.min(max_height);
+            let natural = ui.measure_text_styled(text, target).x;
+            let size = (target * ((area.width - 8.0).max(8.0) / natural.max(1.0)).min(1.0)).max(7.0);
+            ui.label_in_bounds_styled(text, area, TextAlign::Center, color, size, 0.0);
+        };
+
+        let title_height = if compact { 24.0 } else { 32.0 };
+        let title_rect = Rect::new(inner_left, panel.y + pad_y, inner_width, title_height);
+        fit_line(
+            ctx.ui,
+            headline,
+            title_rect,
+            Color::new(1.0, 0.92, 0.36, 1.0),
+            if compact { 18.0 } else { 24.0 },
+        );
+
+        let line_count = if unlock_banner.is_some() { 5usize } else { 4usize };
+        let line_gap = if compact { 2.0 } else { 4.0 };
+        let line_height = if compact { 18.0 } else { 22.0 };
+        let footer_block = line_count as f32 * line_height + (line_count.saturating_sub(1)) as f32 * line_gap;
+
+        let sprite_top = title_rect.bottom() + if compact { 4.0 } else { 6.0 };
+        let sprite_bottom = (panel.bottom() - pad_y - footer_block - if compact { 4.0 } else { 8.0 }).max(sprite_top + 28.0);
+        let sprite_height = (sprite_bottom - sprite_top).min(if compact { 64.0 } else { 96.0 });
+        let sprite_width = (sprite_height * 1.5).min(inner_width * 0.65);
+        let sprite_rect = Rect::centered(
+            Vec2::new(panel.center().x, (sprite_top + sprite_bottom) * 0.5),
+            Vec2::new(sprite_width, sprite_height),
+        );
+        let maxwell_frame = self
+            .maxwell_cameo
+            .as_ref()
+            .map_or(0, |cameo| cameo.frame_index(&self.sheets.dr_maxwell));
+        ctx.ui.image_region(
+            sprite_rect,
+            self.sheets.dr_maxwell.texture.id,
+            Color::WHITE,
+            self.sheets.dr_maxwell.grid.uv_rect(maxwell_frame),
+        );
+
+        let mut cursor_y = sprite_bottom + if compact { 4.0 } else { 8.0 };
+        let mut emit_row = |ui: &mut UIContext, text: &str, color: Color, preferred: f32| {
+            let row = Rect::new(inner_left, cursor_y, inner_width, line_height);
+            fit_line(ui, text, row, color, preferred);
+            cursor_y += line_height + line_gap;
+        };
+
+        emit_row(
+            ctx.ui,
+            taunt,
+            Color::new(1.0, 0.72, 0.68, 1.0),
+            if compact { 12.0 } else { 14.0 },
+        );
+        if let Some(banner) = unlock_banner.as_deref() {
+            emit_row(
+                ctx.ui,
+                banner,
+                Color::new(0.48, 0.94, 0.62, 1.0),
+                if compact { 13.0 } else { 15.0 },
+            );
+        }
+        emit_row(ctx.ui, &score_line, Color::WHITE, if compact { 13.0 } else { 15.0 });
+        emit_row(ctx.ui, &again, Color::new(0.88, 0.92, 1.0, 1.0), if compact { 12.0 } else { 14.0 });
+        emit_row(ctx.ui, hint_line, Color::new(0.72, 0.75, 0.84, 1.0), if compact { 11.0 } else { 12.0 });
     }
 }

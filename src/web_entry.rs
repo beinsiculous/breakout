@@ -85,7 +85,11 @@ fn run_configured_game() -> Result<(), engine_core::EngineError> {
         .with_former_achievement_save_path("beinsiculous.games.breakout.achievements")
         .with_former_input_settings_path("beinsiculous.games.breakout.input")
         .with_former_score_save_path("beinsiculous.games.breakout.scores");
-    run_game(crate::BreakoutGame::default(), config)
+    run_game(
+        crate::BreakoutGame::default()
+            .with_progress_save_path("beinsiculous.games.food-pyramid.progress"),
+        config,
+    )
 }
 
 /// The editor session passes NO save paths: with none set the engine keeps

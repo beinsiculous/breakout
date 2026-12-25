@@ -9,29 +9,114 @@ use crate::constants::{food_for_row, Food, BRICK_ROWS, BRICK_VALUE_STEP};
 use crate::spawning::brick_value;
 use crate::types::{BrickState, GameMode, MatchBrick, PickupKind};
 
-/// A selectable level: display name, scene file, and the chaos mode it
-/// plays in. The layouts live in the scene files.
+/// Tier indices into `LEVELS` and `LEVELS_2P`, climbing the pyramid from base to peak.
+pub(crate) const TIER_FRUITS: usize = 0;
+pub(crate) const TIER_VEGGIES: usize = 1;
+pub(crate) const TIER_BREAD_GRAINS: usize = 2;
+pub(crate) const TIER_DAIRY: usize = 3;
+pub(crate) const TIER_MEATS: usize = 4;
+pub(crate) const TIER_SWEETS_FATS: usize = 5;
+
+/// A selectable tier of The Food Pyramid: persistence id, display name, scene file,
+/// primary food brick theme, and the chaos mode it plays in.
 pub(crate) struct LevelDef {
+    pub(crate) id: &'static str,
     pub(crate) title: &'static str,
     pub(crate) scene_file: &'static str,
+    pub(crate) food: Food,
     pub(crate) mode: ChaosMode,
 }
 
-/// The solo level roster, one per chaos mode.
-pub(crate) const LEVELS: [LevelDef; 4] = [
-    LevelDef { title: "CLASSIC", scene_file: "level1.scene.ron", mode: ChaosMode::Normal },
-    LevelDef { title: "THE VAULT", scene_file: "level2.scene.ron", mode: ChaosMode::Insane },
-    LevelDef { title: "PINATA", scene_file: "level3.scene.ron", mode: ChaosMode::Ridiculous },
-    LevelDef { title: "THE GAUNTLET", scene_file: "level4.scene.ron", mode: ChaosMode::Insiculous },
+/// The solo six-tier pyramid roster, base to peak.
+pub(crate) const LEVELS: [LevelDef; 6] = [
+    LevelDef {
+        id: "fruits",
+        title: "FRUITS",
+        scene_file: "level1.scene.ron",
+        food: Food::Watermelon,
+        mode: ChaosMode::Normal,
+    },
+    LevelDef {
+        id: "veggies",
+        title: "VEGGIES",
+        scene_file: "level2.scene.ron",
+        food: Food::Broccoli,
+        mode: ChaosMode::Normal,
+    },
+    LevelDef {
+        id: "bread_grains",
+        title: "BREAD & GRAINS",
+        scene_file: "level3.scene.ron",
+        food: Food::Baguette,
+        mode: ChaosMode::Insane,
+    },
+    LevelDef {
+        id: "dairy",
+        title: "DAIRY",
+        scene_file: "level4.scene.ron",
+        food: Food::CheeseWheel,
+        mode: ChaosMode::Ridiculous,
+    },
+    LevelDef {
+        id: "meats",
+        title: "MEATS",
+        scene_file: "level5.scene.ron",
+        food: Food::Steak,
+        mode: ChaosMode::Ridiculous,
+    },
+    LevelDef {
+        id: "sweets_fats",
+        title: "SWEETS & FATS",
+        scene_file: "level6.scene.ron",
+        food: Food::Donut,
+        mode: ChaosMode::Insiculous,
+    },
 ];
 
-/// The co-op roster: dedicated layouts designed for the middle band between
-/// the two paddles (ball in play off both edges), one per chaos mode.
-pub(crate) const LEVELS_2P: [LevelDef; 4] = [
-    LevelDef { title: "CLASSIC DUO", scene_file: "level1_2p.scene.ron", mode: ChaosMode::Normal },
-    LevelDef { title: "THE VAULT DUO", scene_file: "level2_2p.scene.ron", mode: ChaosMode::Insane },
-    LevelDef { title: "PINATA DUO", scene_file: "level3_2p.scene.ron", mode: ChaosMode::Ridiculous },
-    LevelDef { title: "GAUNTLET DUO", scene_file: "level4_2p.scene.ron", mode: ChaosMode::Insiculous },
+/// The co-op six-tier pyramid roster: dedicated middle-band layouts between both tongs.
+pub(crate) const LEVELS_2P: [LevelDef; 6] = [
+    LevelDef {
+        id: "fruits",
+        title: "FRUITS DUO",
+        scene_file: "level1_2p.scene.ron",
+        food: Food::Watermelon,
+        mode: ChaosMode::Normal,
+    },
+    LevelDef {
+        id: "veggies",
+        title: "VEGGIES DUO",
+        scene_file: "level2_2p.scene.ron",
+        food: Food::Broccoli,
+        mode: ChaosMode::Normal,
+    },
+    LevelDef {
+        id: "bread_grains",
+        title: "BREAD & GRAINS DUO",
+        scene_file: "level3_2p.scene.ron",
+        food: Food::Baguette,
+        mode: ChaosMode::Insane,
+    },
+    LevelDef {
+        id: "dairy",
+        title: "DAIRY DUO",
+        scene_file: "level4_2p.scene.ron",
+        food: Food::CheeseWheel,
+        mode: ChaosMode::Ridiculous,
+    },
+    LevelDef {
+        id: "meats",
+        title: "MEATS DUO",
+        scene_file: "level5_2p.scene.ron",
+        food: Food::Steak,
+        mode: ChaosMode::Ridiculous,
+    },
+    LevelDef {
+        id: "sweets_fats",
+        title: "SWEETS & FATS DUO",
+        scene_file: "level6_2p.scene.ron",
+        food: Food::Donut,
+        mode: ChaosMode::Insiculous,
+    },
 ];
 
 /// The level roster for a game mode.
@@ -42,17 +127,21 @@ pub(crate) fn roster(mode: GameMode) -> &'static [LevelDef] {
     }
 }
 
-/// One-line flavor text per level, shown under the roster.
+/// One-line flavor text per tier, shown under the pyramid.
 pub(crate) fn level_hint(mode: GameMode, index: usize) -> &'static str {
     match (mode, index) {
-        (GameMode::SinglePlayer, 0) => "The classic wall. A gentle taste of armor.",
-        (GameMode::SinglePlayer, 1) => "A fortress of foil. Ball speeds up per paddle hit.",
-        (GameMode::SinglePlayer, 2) => "Crack it open - it rains power-ups. Two-ball serves.",
-        (GameMode::SinglePlayer, 3) => "Armor, chaos, and everything at once.",
-        (GameMode::TwoPlayerCoop, 0) => "The wall between you. Guard both edges.",
-        (GameMode::TwoPlayerCoop, 1) => "An armored core - and the ball keeps speeding up.",
-        (GameMode::TwoPlayerCoop, 2) => "A prize band ripe for the cracking. Two-ball serves.",
-        (GameMode::TwoPlayerCoop, 3) => "Everything at once, coming from both sides.",
+        (GameMode::SinglePlayer, TIER_FRUITS) => "Sweet melon base. A gentle taste of foil armor.",
+        (GameMode::SinglePlayer, TIER_VEGGIES) => "Crunchy broccoli crown with foil stalks and candy drops.",
+        (GameMode::SinglePlayer, TIER_BREAD_GRAINS) => "Crusty baguette fortress. Ball speeds up every paddle hit.",
+        (GameMode::SinglePlayer, TIER_DAIRY) => "Swiss-cheese prize vault raining candies. Two-ball serves.",
+        (GameMode::SinglePlayer, TIER_MEATS) => "Heavy foil grill bars. Smash through with two-ball serves.",
+        (GameMode::SinglePlayer, TIER_SWEETS_FATS) => "Dr. Maxwell's donut citadel. Speed, double serves, everything.",
+        (GameMode::TwoPlayerCoop, TIER_FRUITS) => "Melon band between both tongs. Guard top and bottom.",
+        (GameMode::TwoPlayerCoop, TIER_VEGGIES) => "Mirrored broccoli lanes built for two-tong volleys.",
+        (GameMode::TwoPlayerCoop, TIER_BREAD_GRAINS) => "Armored baguette core that speeds up every paddle hit.",
+        (GameMode::TwoPlayerCoop, TIER_DAIRY) => "Cheese-wheel prize band with two-ball serves from both edges.",
+        (GameMode::TwoPlayerCoop, TIER_MEATS) => "Marbled steak slab guarded from both sides. Two-ball serves.",
+        (GameMode::TwoPlayerCoop, TIER_SWEETS_FATS) => "Dr. Maxwell's donut peak, coming at both tongs at once.",
         _ => "",
     }
 }

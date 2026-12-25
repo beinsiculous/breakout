@@ -11,6 +11,33 @@ use crate::constants::*;
 use crate::spawning::{art_components, candy_machine, spawn_effect};
 use crate::types::*;
 
+/// Duration a tier-themed pickup callout remains visible in the bottom HUD rail.
+const PICKUP_CALLOUT_SECONDS: f32 = 2.0;
+
+/// Per-tier themed flavor name for each power-up candy, shown in the HUD rail on catch.
+pub(crate) fn tier_pickup_label(food: Food, kind: PickupKind) -> &'static str {
+    match (food, kind) {
+        (Food::Watermelon, PickupKind::Multiball) => "BERRY BURST",
+        (Food::Watermelon, PickupKind::Wrecking) => "SORBET SMASH",
+        (Food::Watermelon, PickupKind::Insiculous) => "SMOOTHIE BLITZ",
+        (Food::Broccoli, PickupKind::Multiball) => "SEED SCATTER",
+        (Food::Broccoli, PickupKind::Wrecking) => "CRUNCH CRUSHER",
+        (Food::Broccoli, PickupKind::Insiculous) => "SALAD SPINNER",
+        (Food::Baguette, PickupKind::Multiball) => "YEAST SPLIT",
+        (Food::Baguette, PickupKind::Wrecking) => "CRUST BREAKER",
+        (Food::Baguette, PickupKind::Insiculous) => "FULL LOAF",
+        (Food::CheeseWheel, PickupKind::Multiball) => "CURD SPLIT",
+        (Food::CheeseWheel, PickupKind::Wrecking) => "FROZEN CHURN",
+        (Food::CheeseWheel, PickupKind::Insiculous) => "TRIPLE SCOOP",
+        (Food::Steak, PickupKind::Multiball) => "SIZZLE SPLIT",
+        (Food::Steak, PickupKind::Wrecking) => "TENDERIZER",
+        (Food::Steak, PickupKind::Insiculous) => "CARNIVORE COMBO",
+        (Food::Donut, PickupKind::Multiball) => "SPRINKLE STORM",
+        (Food::Donut, PickupKind::Wrecking) => "SUGAR RUSH",
+        (Food::Donut, PickupKind::Insiculous) => "MAXWELL'S FOLLY",
+    }
+}
+
 /// What a candy kind is drawn with: its sheet's spec and the one depth that sheet —
 /// the falling candies and the collects they leave — is drawn at.
 pub(crate) fn candy_spec(kind: PickupKind) -> (&'static SheetSpec, f32) {
@@ -124,7 +151,11 @@ impl BreakoutGame {
             return;
         }
 
+        let tier_food = crate::levels::roster(self.mode)
+            .get(self.selected_level)
+            .map_or(Food::Watermelon, |level| level.food);
         for &(kind, _) in &caught {
+            self.pickup_callout = Some((kind, tier_pickup_label(tier_food, kind), PICKUP_CALLOUT_SECONDS));
             let (extra_balls, wrecking) = pickup_effects(kind);
             for _ in 0..extra_balls {
                 self.try_spawn_extra_ball(ctx);
@@ -274,5 +305,18 @@ mod tests {
         assert!(multiball_allowed(MAX_EXTRA_BALLS - 1));
         assert!(!multiball_allowed(MAX_EXTRA_BALLS));
         assert!(!multiball_allowed(MAX_EXTRA_BALLS + 1));
+    }
+
+    #[test]
+    fn every_tier_and_candy_pair_has_a_distinct_flavor_label() {
+        let mut labels = std::collections::HashSet::new();
+        for spec in &FOODS {
+            for kind in [PickupKind::Multiball, PickupKind::Wrecking, PickupKind::Insiculous] {
+                let label = tier_pickup_label(spec.food, kind);
+                assert!(!label.is_empty());
+                assert!(labels.insert(label), "duplicate tier pickup label {label}");
+            }
+        }
+        assert_eq!(labels.len(), FOODS.len() * 3);
     }
 }

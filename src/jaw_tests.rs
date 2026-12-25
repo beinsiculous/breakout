@@ -17,8 +17,8 @@ use support::{
     release, shape_of, step_until_resting, velocity_of,
 };
 
-const THE_VAULT: usize = 1;
-const PINATA: usize = 2;
+const THE_VAULT: usize = crate::levels::TIER_BREAD_GRAINS;
+const PINATA: usize = crate::levels::TIER_DAIRY;
 /// How far a speed or an angle read back through physics may sit from the one set.
 const TOLERANCE: f32 = 0.01;
 

@@ -206,9 +206,9 @@ fn starting_a_match_gives_the_backdrop_the_chosen_modes_colour() {
     let backdrop = harness.game().backdrop.expect("init spawns the backdrop");
     let born_with = harness.world().get::<GridBackdrop>(backdrop).expect("grid").color;
 
-    start_match(&mut harness, GameMode::SinglePlayer, 1);
+    start_match(&mut harness, GameMode::SinglePlayer, crate::levels::TIER_BREAD_GRAINS);
     let grid = harness.world().get::<GridBackdrop>(backdrop).expect("grid");
-    assert_eq!(grid.color, backdrop_color(&theme_for(ChaosMode::Insane)), "THE VAULT's lattice");
+    assert_eq!(grid.color, backdrop_color(&theme_for(ChaosMode::Insane)), "Bread & Grains lattice");
     assert_ne!(grid.color, born_with, "and not the boot mode's colour");
 }
 
@@ -381,7 +381,7 @@ fn restarting_replaces_match_bricks_but_stop_restores_the_open_editor_brick() {
 #[test]
 fn coop_double_serves_launch_symmetrically_from_both_sides_without_ball_overlap_drift() {
     for side in [PaddleSide::Bottom, PaddleSide::Top] {
-        let mut harness = harness(GameMode::TwoPlayerCoop, 2);
+        let mut harness = harness(GameMode::TwoPlayerCoop, crate::levels::TIER_DAIRY);
         harness.context(|game, ctx| {
             game.serving_side = side;
             let ball = game.ball.expect("serving ball");
@@ -421,7 +421,7 @@ fn coop_double_serves_launch_symmetrically_from_both_sides_without_ball_overlap_
 fn coop_double_serve_replay_produces_identical_score_lives_and_ball_positions() {
     let run_replay = || {
         let mut harness = title_harness();
-        start_match(&mut harness, GameMode::TwoPlayerCoop, 2);
+        start_match(&mut harness, GameMode::TwoPlayerCoop, crate::levels::TIER_DAIRY);
         for tick in 0..240usize {
             let mut events = Vec::new();
             let phase_p1 = tick % 120;
@@ -548,6 +548,41 @@ fn editor_stop_then_play_resets_match_and_runs_two_clean_coop_cycles() {
         assert!(harness.game().inner().paddle_top.is_none(), "co-op P2 paddle clears after Stop");
         assert_eq!(harness.achievements().unlocked_count(), 0, "no spurious achievement after Stop");
     }
+}
+
+#[test]
+fn clearing_a_tier_unlocks_next_plays_maxwell_cameo_and_returns_to_pyramid() {
+    use engine_core::test_support::DrawCommand;
+
+    let mut harness = harness(GameMode::SinglePlayer, crate::levels::TIER_VEGGIES);
+    harness.game_mut().progress.record_clear(crate::levels::TIER_FRUITS);
+    launch(&mut harness);
+    // Destroy every remaining brick to trigger `check_win_condition`.
+    harness.context(|game, ctx| {
+        for brick in match_bricks(ctx.world) {
+            game.physics.destroy_entity(ctx.world, brick);
+        }
+    });
+    harness.step(FRAME, &[]);
+    assert_eq!(harness.game().state, GameState::GameOver { won: true });
+    assert!(harness.game().progress.is_cleared(crate::levels::TIER_VEGGIES));
+    assert!(harness.game().progress.is_unlocked(crate::levels::TIER_BREAD_GRAINS));
+    let maxwell_tex = harness.game().sheets.dr_maxwell.texture.id;
+    let draws_maxwell = harness.ui_commands().iter().any(|command| {
+        matches!(command, DrawCommand::Image { texture_id, .. } if *texture_id == maxwell_tex)
+    });
+    assert!(draws_maxwell, "victory overlay renders Dr. Maxwell's cameo");
+    assert!(harness.draws_text("UNLOCKED: BREAD & GRAINS!"));
+
+    // Pressing Escape on victory returns directly to the pyramid focused on the newly unlocked tier.
+    harness.step(FRAME, &[InputEvent::KeyPressed(KeyCode::Escape)]);
+    harness.step(FRAME, &[InputEvent::KeyReleased(KeyCode::Escape)]);
+    assert_eq!(
+        harness.game().state,
+        GameState::LevelSelect {
+            selection: crate::levels::TIER_BREAD_GRAINS as u8
+        }
+    );
 }
 
 mod wardrobe;

@@ -227,6 +227,7 @@ pub(crate) struct Sheets {
     pub(crate) tong_right: SpriteSheet,
     pub(crate) court: SpriteSheet,
     pub(crate) court_edge: SpriteSheet,
+    pub(crate) dr_maxwell: SpriteSheet,
 }
 
 impl Sheets {
@@ -254,6 +255,7 @@ impl Default for Sheets {
             tong_right: SpriteSheet::placeholder(),
             court: SpriteSheet::placeholder(),
             court_edge: SpriteSheet::placeholder(),
+            dr_maxwell: SpriteSheet::placeholder(),
         }
     }
 }
@@ -356,6 +358,24 @@ pub struct BreakoutGame {
     pub(crate) title_art: Option<TitleArt>,
     /// Twin Suns and the moments that play it.
     pub(crate) music: crate::music::Music,
+    /// Persistent tier unlock progress across the six pyramid tiers.
+    pub(crate) progress: crate::progress::PyramidProgress,
+    /// Remembers left/right column when climbing vertically through single-card tiers.
+    pub(crate) pyramid_column: u8,
+    /// Seconds remaining to emphasize a locked tier requirement after a refused launch.
+    pub(crate) locked_feedback: f32,
+    /// Active Dr. Maxwell victory taunt cameo on `GameOver { won: true }`.
+    pub(crate) maxwell_cameo: Option<crate::cameo::MaxwellCameo>,
+    /// Brief tier-themed callout in the HUD rail after catching a power-up candy.
+    pub(crate) pickup_callout: Option<(PickupKind, &'static str, f32)>,
+}
+
+impl BreakoutGame {
+    /// Attach a persistent save slot for pyramid tier unlocks (omitted in editor & tests).
+    pub fn with_progress_save_path(mut self, path: impl Into<std::path::PathBuf>) -> Self {
+        self.progress = crate::progress::PyramidProgress::with_path(path);
+        self
+    }
 }
 
 impl Default for BreakoutGame {
@@ -400,6 +420,11 @@ impl Default for BreakoutGame {
             settings_menu: SettingsMenu::new(crate::menu::settings_descriptor()),
             title_art: None,
             music: crate::music::Music::default(),
+            progress: crate::progress::PyramidProgress::in_memory(),
+            pyramid_column: 0,
+            locked_feedback: 0.0,
+            maxwell_cameo: None,
+            pickup_callout: None,
         }
     }
 }

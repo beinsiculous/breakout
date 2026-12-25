@@ -43,7 +43,7 @@ impl BreakoutGame {
                 if launch {
                     self.start_game(ctx);
                 } else if menu {
-                    self.reset_to_title(ctx.world);
+                    self.return_to_level_select(ctx.world);
                 }
             }
             _ => {}
@@ -57,8 +57,14 @@ impl BreakoutGame {
         self.destroy_all_balls(ctx.world);
         self.destroy_all_pickups(ctx.world);
         self.wrecking.stop();
+        self.pickup_callout = None;
         self.unlock_win_achievements(ctx);
         let _ = ctx.scores.submit(score_mode(self.mode), self.score as u64);
+        let newly_unlocked = self.progress.record_clear(self.selected_level);
+        self.maxwell_cameo = Some(crate::cameo::MaxwellCameo::new(
+            self.selected_level,
+            newly_unlocked,
+        ));
         self.state = GameState::GameOver { won: true };
         self.music.clear(ctx);
         ctx.emit_room_cue(&RoomCue::haptic(PlayerId::P1, "score"));
@@ -67,12 +73,37 @@ impl BreakoutGame {
         }
     }
 
+    pub(crate) fn return_to_level_select(&mut self, world: &mut World) {
+        self.progress.refresh_from_disk();
+        let next_selection = match &self.maxwell_cameo {
+            Some(cameo) => self
+                .progress
+                .next_suggested_level(cameo.level_index, &cameo.newly_unlocked),
+            None => self.selected_level,
+        };
+        self.music.reset_movement();
+        self.destroy_all_balls(world);
+        self.destroy_all_pickups(world);
+        self.clear_transient_visuals(world);
+        self.wrecking.stop();
+        self.maxwell_cameo = None;
+        self.pickup_callout = None;
+        self.locked_feedback = 0.0;
+        self.rest_tongs(world);
+        self.state = GameState::LevelSelect {
+            selection: next_selection as u8,
+        };
+    }
+
     pub(crate) fn reset_to_title(&mut self, world: &mut World) {
         self.music.reset_movement();
         self.destroy_all_balls(world);
         self.destroy_all_pickups(world);
         self.clear_transient_visuals(world);
         self.wrecking.stop();
+        self.maxwell_cameo = None;
+        self.pickup_callout = None;
+        self.locked_feedback = 0.0;
         self.rest_tongs(world);
         self.state = GameState::TitleScreen { selection: 0 };
     }
@@ -103,6 +134,9 @@ impl BreakoutGame {
         self.paddle_targets_x = [0.0; 2];
         self.paddle_body_positions_x = [0.0; 2];
         self.bite_button_was_down = false;
+        self.locked_feedback = 0.0;
+        self.maxwell_cameo = None;
+        self.pickup_callout = None;
         self.state = GameState::TitleScreen { selection: 0 };
         self.rebind_persistent_entities(ctx.world);
     }

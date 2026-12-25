@@ -3,7 +3,7 @@
 use engine_core::prelude::*;
 use engine_core::test_support::{row_centre, GameHarness, PhoneScreen, TouchMatch};
 
-use crate::menu::level_select_panel;
+use crate::pyramid_select::pyramid_card_center;
 use crate::test_support::{harness, title_harness, FRAME};
 use crate::types::*;
 
@@ -77,7 +77,7 @@ fn a_match_starts_steers_pauses_resumes_and_restarts_by_touch_alone() {
     let walk = TouchMatch::<BreakoutGame> {
         rows: vec![
             |game, ctx| row_centre(&title_layout("", ctx.window_size, game.title_art.as_ref(), &crate::constants::TITLE_MENU, ctx.touch.menu_scale()).panel, 0),
-            |game, ctx| row_centre(&level_select_panel("", ctx.window_size, game.mode, ctx.touch.menu_scale()), 0),
+            |_game, ctx| pyramid_card_center(ctx.game_ui_bounds(), 0),
         ],
         in_a_match: |game| matches!(game.state, GameState::Serving | GameState::Playing),
         pause: |game| &game.pause,
@@ -151,6 +151,75 @@ fn portrait_phone_score_and_lives_stay_at_least_twelve_css_px_clear_of_the_playf
         if mode == GameMode::TwoPlayerCoop {
             let p2_label = run.game().wardrobe.as_ref().unwrap().label(1).expect("P2 label");
             assert!(run.draws_text(&p2_label), "co-op keeps P2 local name on portrait phone");
+        }
+    }
+}
+
+#[test]
+fn victory_overlay_with_maxwell_cameo_and_unlock_banner_fits_without_overlap() {
+    use engine_core::test_support::DrawCommand;
+
+    let screens: [(Option<PhoneScreen>, &str); 3] = [
+        (None, "desktop"),
+        (Some(PhoneScreen::Portrait), "phone portrait"),
+        (Some(PhoneScreen::Landscape), "phone landscape"),
+    ];
+    for (screen, label) in screens {
+        let mut run = harness(GameMode::TwoPlayerCoop, crate::levels::TIER_BREAD_GRAINS);
+        if let Some(phone) = screen {
+            run.use_phone(phone);
+        }
+        run.game_mut().state = GameState::GameOver { won: true };
+        run.game_mut().maxwell_cameo = Some(crate::cameo::MaxwellCameo::new(
+            crate::levels::TIER_BREAD_GRAINS,
+            vec![crate::levels::TIER_DAIRY, crate::levels::TIER_MEATS],
+        ));
+        run.steps(2, FRAME);
+
+        let view = run.context(|_, ctx| ctx.game_ui_bounds());
+        let touch_buttons = ["Menu", "Bite", "Open", "Launch"];
+        let texts: Vec<(&str, Rect)> = run
+            .ui_commands()
+            .iter()
+            .filter_map(|command| match command {
+                DrawCommand::Text { data, .. }
+                    if !touch_buttons.contains(&data.text.as_str()) =>
+                {
+                    data.glyph_bounds().map(|bounds| (data.text.as_str(), bounds))
+                }
+                _ => None,
+            })
+            .collect();
+        assert!(
+            texts.iter().any(|(text, _)| *text == "UNLOCKED: DAIRY & MEATS!"),
+            "{label}: missing unlock banner"
+        );
+        for (text, bounds) in &texts {
+            assert!(
+                bounds.left() >= view.left() - 1.0
+                    && bounds.right() <= view.right() + 1.0
+                    && bounds.top() >= view.top() - 1.0
+                    && bounds.bottom() <= view.bottom() + 1.0,
+                "{label}: text {text:?} overflowed {view:?}: {bounds:?}"
+            );
+        }
+        for first in 0..texts.len() {
+            for second in (first + 1)..texts.len() {
+                let first_rect = texts[first].1;
+                let second_rect = texts[second].1;
+                let overlaps = first_rect.left() < second_rect.right()
+                    && first_rect.right() > second_rect.left()
+                    && first_rect.top() < second_rect.bottom()
+                    && first_rect.bottom() > second_rect.top();
+                assert!(
+                    !overlaps,
+                    "{label}: text {:?} overlaps {:?} ({:?} vs {:?})",
+                    texts[first].0,
+                    texts[second].0,
+                    first_rect,
+                    second_rect
+                );
+            }
         }
     }
 }

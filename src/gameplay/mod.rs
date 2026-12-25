@@ -79,6 +79,16 @@ impl BreakoutGame {
             }
         }
 
+        if let Some(cameo) = &mut self.maxwell_cameo {
+            cameo.advance(ctx.delta_time);
+        }
+        if let Some((_, _, remaining)) = &mut self.pickup_callout {
+            *remaining -= ctx.delta_time.max(0.0);
+            if *remaining <= 0.0 {
+                self.pickup_callout = None;
+            }
+        }
+
         if matches!(self.state, GameState::Serving | GameState::Playing) {
             let paddles = [self.paddle, self.paddle_top]
                 .map(|paddle| paddle.and_then(|paddle| entity_position(ctx.world, paddle)));

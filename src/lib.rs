@@ -8,6 +8,7 @@
 //! window, `web_entry.rs` for the browser's editor bundle.
 
 mod achievements;
+mod cameo;
 mod chaos_theme;
 mod constants;
 #[cfg(test)]
@@ -31,6 +32,10 @@ mod movement;
 #[cfg(test)]
 mod music_tests;
 mod power_ups;
+mod progress;
+mod pyramid_select;
+#[cfg(test)]
+mod pyramid_select_tests;
 mod spawning;
 #[cfg(test)]
 mod settings_tests;
@@ -127,6 +132,7 @@ impl Game for BreakoutGame {
         self.wardrobe = Some(grips::load(ctx, &self.sheets.tong_left, "food-pyramid"));
         self.sheets.court = load_sheet(ctx.assets, &COURT_TILE);
         self.sheets.court_edge = load_sheet(ctx.assets, &COURT_EDGE);
+        self.sheets.dr_maxwell = load_sheet(ctx.assets, &crate::cameo::DR_MAXWELL);
 
         // The counter first: the surface everything else stands on. It and the grid
         // over it stay up under the menus, as Tong's court does.
@@ -161,6 +167,7 @@ impl Game for BreakoutGame {
 
     fn update(&mut self, ctx: &mut GameContext) {
         self.frame_count = self.frame_count.wrapping_add(1);
+        self.progress.tick_flush(ctx.delta_time);
         self.music.update(ctx);
 
         if self.update_players(ctx) {

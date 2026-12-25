@@ -133,9 +133,19 @@ impl BreakoutGame {
             }
             if self.wrecking_active() {
                 let color = WRECKING_LABEL_COLOR;
+                let label = wrecking_rail_label(self.pickup_callout, self.wrecking.remaining());
                 caption(
                     ctx.ui,
-                    &format!("WRECKING {:.1}s", self.wrecking.remaining()),
+                    &label,
+                    bottom_column(2),
+                    Color::new(color.x, color.y, color.z, color.w),
+                    text_size,
+                );
+            } else if let Some((_, callout, _)) = self.pickup_callout {
+                let color = WRECKING_LABEL_COLOR;
+                caption(
+                    ctx.ui,
+                    callout,
                     bottom_column(2),
                     Color::new(color.x, color.y, color.z, color.w),
                     text_size,
@@ -186,9 +196,19 @@ impl BreakoutGame {
         }
         if self.wrecking_active() {
             let color = WRECKING_LABEL_COLOR;
+            let label = wrecking_rail_label(self.pickup_callout, self.wrecking.remaining());
             caption(
                 ctx.ui,
-                &format!("WRECKING {:.1}s", self.wrecking.remaining()),
+                &label,
+                column(bottom, 2),
+                Color::new(color.x, color.y, color.z, color.w),
+                text_size,
+            );
+        } else if let Some((_, callout, _)) = self.pickup_callout {
+            let color = WRECKING_LABEL_COLOR;
+            caption(
+                ctx.ui,
+                callout,
                 column(bottom, 2),
                 Color::new(color.x, color.y, color.z, color.w),
                 text_size,
@@ -197,9 +217,38 @@ impl BreakoutGame {
     }
 }
 
+fn wrecking_rail_label(
+    pickup_callout: Option<(PickupKind, &'static str, f32)>,
+    remaining: f32,
+) -> String {
+    match pickup_callout {
+        Some((PickupKind::Wrecking | PickupKind::Insiculous, callout, _)) => {
+            format!("{callout} {remaining:.1}s")
+        }
+        _ => format!("WRECKING {remaining:.1}s"),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_multiball_callout_never_relabels_an_active_wrecking_timer() {
+        assert_eq!(
+            wrecking_rail_label(Some((PickupKind::Multiball, "CURD SPLIT", 1.5)), 7.8),
+            "WRECKING 7.8s"
+        );
+        assert_eq!(
+            wrecking_rail_label(Some((PickupKind::Wrecking, "FROZEN CHURN", 1.5)), 7.8),
+            "FROZEN CHURN 7.8s"
+        );
+        assert_eq!(
+            wrecking_rail_label(Some((PickupKind::Insiculous, "TRIPLE SCOOP", 1.5)), 7.8),
+            "TRIPLE SCOOP 7.8s"
+        );
+        assert_eq!(wrecking_rail_label(None, 7.8), "WRECKING 7.8s");
+    }
 
     #[test]
     fn a_side_label_stays_clear_of_the_rotated_grip_in_a_zoomed_scene() {

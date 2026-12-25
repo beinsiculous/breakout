@@ -6,15 +6,28 @@ broken kick pattern, ghost snares and granular shaker rhythm are specific to thi
 score. Bars 1–8 introduce, 9–16 extend into the upper register, 17–24 reduce the
 texture and alternate hook phrases with space, 25–32 reprise with fills. Tempo is
 140 BPM, 4/4, 480 PPQ, 32 bars / 61440 ticks / 54.857 seconds. Background last note-off
-is exactly the loop boundary. E/G/B/D permits every cue/backing combination without
-semitones or tritones. Background track names do not select any cue part.
+is exactly the loop boundary. Authored MIDI note fundamentals use E/G/B/D,
+permitting every cue/backing pitch-class combination without semitones or tritones
+(`foil_crunch` ring-modulation sidebands and the pitch-dropping `fallen_shelf` crash
+intentionally add fifth/inharmonic impact partials). Background track names do not
+select any cue part.
 
-`shelf_breaker.evil` is editable in MIDI Evil; `compose.py` recreates it and the eleven
-original patches, replacing manual source edits deliberately. `render.json` specifies
-seed base 7200 (instrument index added), 32000 Hz, velocity 127, gain 0.8 and each
-960-tick render gate. Samples have 50 ms release, exact-key zones and no looping or
-transposition. The longest authored note is 600 ticks (0.536 s), below the 0.54-second
-zone budget. Rendered samples last 0.907 seconds; no sample is truncated to fit.
+`shelf_breaker.evil` is editable in MIDI Evil; `compose.py` recreates it and the eight
+original synth patches (plus built-in `maxwell` drum-kit instruments for kick, snare,
+and shaker), replacing manual source edits deliberately. Voices derive from the
+original NanoStudio-inspired MIDI Evil synth family: hard-sync waveshaped `shelf_bass`,
+single-slave hard-sync `rising_glass`, detuned `saw_soft`/`pulse30` `dust_chord`,
+`maxwell` `Reactor Kick` / `Lab Snare` / `Shaker`, `Ring2` `brick_glass` with drive,
+`Ring` (`SquareTriangle` x `SawOdd`) `foil_crunch`, `nano-303`-style `tong_bounce`,
+`saw`/`square_triangle`/`noise` pitch-drop `fallen_shelf`, and quiet
+`triangle`/`fm_crystal` `tong_slide`. `render.json` specifies seed base 7200
+(instrument index added), 32000 Hz, velocity 127, gain 0.8 and each 960-tick render
+gate. Pitched samples have 50 ms release, exact-key zones and no looping or
+transposition. The longest authored note is 600 ticks (0.536 s), below the
+0.54-second zone budget. Pitched rendered samples last 0.907 seconds; percussion
+zones match each pad's natural length (`0.09/0.12`, `0.09/0.09`, `0.04/0.04`);
+no sample is truncated to fit. Final bank size: `2,154,842` bytes
+(`ai_food_pyramid.sf2`, `< 4 MiB`), `11,958` bytes (`ai_food_pyramid.mid`).
 
 Brick/armor walk one melodic part on separate glass and filtered saw patches (programs
 56/57). Paddle uses program 58 and a positional bass tiled with contiguous 240-tick

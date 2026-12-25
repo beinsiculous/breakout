@@ -191,7 +191,10 @@ pub(crate) fn register_brick_components() {
 }
 
 pub(crate) fn match_bricks(world: &World) -> Vec<EntityId> {
-    world.query_entities::<Pair<BrickState, MatchBrick>>()
+    let mut bricks = world.query_entities::<Pair<BrickState, MatchBrick>>();
+    // Sort by EntityId so match restarts destroy Rapier bodies in deterministic order.
+    bricks.sort_unstable();
+    bricks
 }
 
 /// Power-up candies dropped by special bricks (the insiculous trio: two

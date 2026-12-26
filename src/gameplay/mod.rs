@@ -50,6 +50,12 @@ impl BreakoutGame {
         // step, no collision drain, no input; the overlay draws in the UI pass.
         if matches!(self.state, GameState::Serving | GameState::Playing) {
             let action = self.pause.update_with_settings(ctx);
+            if self.pause.take_players_request() {
+                self.open_players(
+                    ctx,
+                    engine_core::players_menu::Entry::Pause(self.human_seats()),
+                );
+            }
             ctx.time_scale = self.pause.time_scale();
             match action {
                 PauseAction::Restart => { self.start_game(ctx); return; }
@@ -70,6 +76,16 @@ impl BreakoutGame {
                 // still ours to draw under the pause overlay.
                 self.emit_collider_overlay(ctx);
                 return;
+            }
+        }
+
+        if let Some(cameo) = &mut self.maxwell_cameo {
+            cameo.advance(ctx.delta_time);
+        }
+        if let Some((_, _, remaining)) = &mut self.pickup_callout {
+            *remaining -= ctx.delta_time.max(0.0);
+            if *remaining <= 0.0 {
+                self.pickup_callout = None;
             }
         }
 

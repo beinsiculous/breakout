@@ -2,27 +2,44 @@
   "name": "foil_crunch",
   "sample_rate": 32000,
   "seed": 7207,
-  "gain": 0.92,
+  "gain": 0.66,
   "duration_seconds": 1.2,
   "pitch_tracking": true,
-  "oscillators": [
-    {
-      "waveform": "saw",
-      "start_frequency_hz": 440.0,
-      "end_frequency_hz": 440.0,
-      "amplitude": 1.0
-    }
-  ],
   "envelope": {
     "attack_seconds": 0.001,
-    "decay_seconds": 0.13,
+    "decay_seconds": 0.15,
     "sustain_level": 0.0,
     "release_seconds": 0.05
   },
+  "oscillator_mode": "ring",
+  "oscillators": [
+    {
+      "waveform": "square_triangle",
+      "start_frequency_hz": 440.0,
+      "end_frequency_hz": 440.0,
+      "amplitude": 0.88,
+      "detune_cents": 1200.0
+    },
+    {
+      "waveform": "saw_odd",
+      "start_frequency_hz": 440.0,
+      "end_frequency_hz": 440.0,
+      "amplitude": 0.86,
+      "detune_cents": 0.0
+    }
+  ],
   "filter": {
+    "mode": "low_pass",
     "cutoff_hz": 2200.0,
     "envelope_amount": 1.5,
-    "resonance": 0.2,
-    "stages": 2
+    "resonance": 0.38,
+    "stages": 4,
+    "key_tracking": true,
+    "key_tracking_ratio": 0.6
+  },
+  "waveshaper": {
+    "drive": 2.0,
+    "contour": 0.0,
+    "level": 0.76
   }
 }

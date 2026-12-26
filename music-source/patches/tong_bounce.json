@@ -2,21 +2,50 @@
   "name": "tong_bounce",
   "sample_rate": 32000,
   "seed": 7208,
-  "gain": 0.85,
+  "gain": 0.56,
   "duration_seconds": 1.2,
   "pitch_tracking": true,
+  "envelope": {
+    "attack_seconds": 0.001,
+    "decay_seconds": 0.11,
+    "sustain_level": 0.0,
+    "release_seconds": 0.05
+  },
+  "oscillator_mode": "mix",
   "oscillators": [
     {
-      "waveform": "sine",
+      "waveform": "saw",
       "start_frequency_hz": 440.0,
       "end_frequency_hz": 440.0,
-      "amplitude": 1.0
+      "amplitude": 0.85,
+      "detune_cents": 0.0
+    },
+    {
+      "waveform": "triangle",
+      "start_frequency_hz": 440.0,
+      "end_frequency_hz": 440.0,
+      "amplitude": 0.45,
+      "detune_cents": 0.0
     }
   ],
-  "envelope": {
+  "filter": {
+    "mode": "low_pass",
+    "cutoff_hz": 1450.0,
+    "envelope_amount": 1.6,
+    "resonance": 0.52,
+    "stages": 4,
+    "key_tracking": true,
+    "key_tracking_ratio": 0.75
+  },
+  "filter_envelope": {
     "attack_seconds": 0.001,
     "decay_seconds": 0.1,
     "sustain_level": 0.0,
     "release_seconds": 0.05
+  },
+  "waveshaper": {
+    "drive": 1.8,
+    "contour": 0.0,
+    "level": 0.68
   }
 }

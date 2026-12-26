@@ -11,6 +11,7 @@ pub(crate) enum TitleItem {
     OnePlayer,
     TwoPlayerCoop,
     Achievements,
+    Players,
     Settings,
     Exit,
 }
@@ -22,12 +23,13 @@ pub(crate) const TITLE_ITEMS: &[TitleItem] = &[
     TitleItem::OnePlayer,
     TitleItem::TwoPlayerCoop,
     TitleItem::Achievements,
+    TitleItem::Players,
     TitleItem::Settings,
     TitleItem::Exit,
 ];
 #[cfg(target_arch = "wasm32")]
 pub(crate) const TITLE_ITEMS: &[TitleItem] =
-    &[TitleItem::OnePlayer, TitleItem::TwoPlayerCoop, TitleItem::Settings, TitleItem::Exit];
+    &[TitleItem::OnePlayer, TitleItem::TwoPlayerCoop, TitleItem::Players, TitleItem::Settings, TitleItem::Exit];
 
 /// Row index of `item` in the current target's roster (0 if absent).
 pub(crate) fn title_index(item: TitleItem) -> u8 {
@@ -39,6 +41,7 @@ pub(crate) fn title_label(item: TitleItem) -> &'static str {
         TitleItem::OnePlayer => "1 Player",
         TitleItem::TwoPlayerCoop => "2 Player Co-op",
         TitleItem::Achievements => "Achievements",
+        TitleItem::Players => "Players",
         TitleItem::Settings => "Settings",
         TitleItem::Exit => "Exit",
     }
@@ -48,11 +51,6 @@ pub(crate) fn title_label(item: TitleItem) -> &'static str {
 // drawing half (`drawing.rs`) — the geometry must match or clicks land
 // beside the drawn rows. Titles only affect the label, never the layout. The
 // title screen's own layout is the engine's `title_layout`, shared the same way.
-/// Row count follows the mode's roster, so the hit-tested rows can never
-/// drift from the drawn ones when a level is added.
-pub(crate) fn level_select_panel(title: &str, window_size: Vec2, mode: GameMode) -> MenuPanel {
-    MenuPanel::new(title, window_size / 2.0, 420.0, crate::levels::roster(mode).len())
-}
 pub(crate) fn achievements_panel(title: &str, window_size: Vec2) -> MenuPanel {
     MenuPanel::new(title, window_size / 2.0, window_size.x - 120.0, 15)
 }
@@ -77,7 +75,7 @@ impl BreakoutGame {
             return;
         }
         let input = MenuInput::read(ctx.input);
-        let mouse = title_layout("", ctx.window_size, self.title_art.as_ref(), &crate::constants::TITLE_MENU)
+        let mouse = title_layout("", ctx.window_size, self.title_art.as_ref(), &crate::constants::TITLE_MENU, ctx.touch.menu_scale())
             .panel
             .mouse_select(ctx.input);
         let selection = mouse.hovered.unwrap_or(selection);
@@ -97,13 +95,19 @@ impl BreakoutGame {
             match TITLE_ITEMS[selection as usize] {
                 TitleItem::OnePlayer => {
                     self.mode = GameMode::SinglePlayer;
+                    self.progress.refresh_from_disk();
                     self.state = GameState::LevelSelect { selection: 0 };
                 }
                 TitleItem::TwoPlayerCoop => {
                     self.mode = GameMode::TwoPlayerCoop;
+                    self.progress.refresh_from_disk();
                     self.state = GameState::LevelSelect { selection: 0 };
                 }
                 TitleItem::Achievements => self.state = GameState::Achievements,
+                TitleItem::Players if local_confirm => {
+                    self.open_players(ctx, engine_core::players_menu::Entry::Title);
+                }
+                TitleItem::Players => {}
                 TitleItem::Settings if local_confirm => {
                     self.settings_menu.open();
                     // From this frame on, so the editor's own shortcuts never act behind it.
@@ -130,28 +134,7 @@ impl BreakoutGame {
     }
 
     pub(crate) fn update_level_select_input(&mut self, ctx: &mut GameContext, selection: u8) {
-        let input = MenuInput::read(ctx.input);
-        let levels = crate::levels::roster(self.mode);
-        let mouse = level_select_panel("", ctx.window_size, self.mode).mouse_select(ctx.input);
-        let selection = mouse.hovered.unwrap_or(selection);
-        let mut selection = input.navigate(selection, levels.len() as u8);
-        if let Some(row) = mouse.clicked {
-            selection = row;
-        }
-        self.state = GameState::LevelSelect { selection };
-
-        if input.back {
-            self.state = GameState::TitleScreen { selection: 0 };
-        } else if input.confirm || mouse.clicked.is_some() {
-            let index = selection as usize;
-            self.selected_level = index;
-            // Chaos mode is a property of the level now, not a menu choice.
-            self.chaos_mode = levels[index].mode;
-            // Mirror the runtime selection into the engine context so any
-            // code reading ctx.chaos_mode agrees with self.chaos_mode.
-            ctx.chaos_mode = self.chaos_mode;
-            self.start_game(ctx);
-        }
+        self.update_pyramid_select_input(ctx, selection);
     }
 
     /// Reset score/lives, rebuild the playfield for the selected mode,
@@ -164,6 +147,9 @@ impl BreakoutGame {
         self.speed_mult = 1.0;
         self.combo = 0;
         self.serving_side = PaddleSide::Bottom;
+        self.locked_feedback = 0.0;
+        self.maxwell_cameo = None;
+        self.pickup_callout = None;
 
         self.destroy_all_balls(ctx.world);
         self.destroy_all_pickups(ctx.world);

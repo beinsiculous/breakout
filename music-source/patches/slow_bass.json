@@ -1,0 +1,54 @@
+{
+  "name": "slow_bass",
+  "sample_rate": 32000,
+  "seed": 7201,
+  "gain": 0.25,
+  "duration_seconds": 1.2,
+  "pitch_tracking": true,
+  "envelope": {
+    "attack_seconds": 0.005,
+    "decay_seconds": 1.3,
+    "sustain_level": 0.15,
+    "release_seconds": 0.06
+  },
+  "pitch_gain_per_octave": 0.15,
+  "oscillator_mode": "mix",
+  "oscillators": [
+    {
+      "waveform": "saw_soft",
+      "start_frequency_hz": 440.0,
+      "end_frequency_hz": 440.0,
+      "amplitude": 0.88,
+      "detune_cents": 12.0
+    },
+    {
+      "waveform": "triangle",
+      "start_frequency_hz": 440.0,
+      "end_frequency_hz": 440.0,
+      "amplitude": 0.16,
+      "detune_cents": 710.0
+    },
+    {
+      "waveform": "sine",
+      "start_frequency_hz": 440.0,
+      "end_frequency_hz": 440.0,
+      "amplitude": 0.08,
+      "detune_cents": 1210.0
+    }
+  ],
+  "filter": {
+    "mode": "low_pass",
+    "cutoff_hz": 285.0,
+    "envelope_amount": 0.5,
+    "resonance": 0.12,
+    "stages": 4,
+    "key_tracking": true,
+    "key_tracking_ratio": 0.5
+  },
+  "filter_envelope": {
+    "attack_seconds": 0.002,
+    "decay_seconds": 0.25,
+    "sustain_level": 0.28,
+    "release_seconds": 0.06
+  }
+}

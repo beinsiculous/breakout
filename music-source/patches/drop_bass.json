@@ -1,0 +1,45 @@
+{
+  "name": "drop_bass",
+  "sample_rate": 32000,
+  "seed": 7204,
+  "gain": 0.22,
+  "duration_seconds": 1.2,
+  "pitch_tracking": true,
+  "envelope": {
+    "attack_seconds": 0.003,
+    "decay_seconds": 0.3,
+    "sustain_level": 0.74,
+    "release_seconds": 0.05
+  },
+  "pitch_gain_per_octave": 0.35,
+  "oscillator_mode": "mix",
+  "oscillators": [
+    {
+      "waveform": "saw",
+      "start_frequency_hz": 440.0,
+      "end_frequency_hz": 440.0,
+      "amplitude": 1.0,
+      "detune_cents": -1189.0
+    }
+  ],
+  "filter": {
+    "mode": "low_pass",
+    "cutoff_hz": 500.0,
+    "envelope_amount": 0.35,
+    "resonance": 0.22,
+    "stages": 2,
+    "key_tracking": true,
+    "key_tracking_ratio": 0.85
+  },
+  "filter_envelope": {
+    "attack_seconds": 0.002,
+    "decay_seconds": 0.2,
+    "sustain_level": 0.25,
+    "release_seconds": 0.05
+  },
+  "waveshaper": {
+    "drive": 2.6,
+    "contour": 0.0,
+    "level": 0.56
+  }
+}

@@ -2,6 +2,7 @@
 
 use engine_core::prelude::*;
 use crate::chaos_theme::theme_for;
+use crate::constants::STARTING_LIVES;
 use crate::spawning::backdrop_color;
 use crate::types::*;
 
@@ -42,7 +43,7 @@ impl BreakoutGame {
                 if launch {
                     self.start_game(ctx);
                 } else if menu {
-                    self.reset_to_title(ctx.world);
+                    self.return_to_level_select(ctx.world);
                 }
             }
             _ => {}
@@ -56,8 +57,14 @@ impl BreakoutGame {
         self.destroy_all_balls(ctx.world);
         self.destroy_all_pickups(ctx.world);
         self.wrecking.stop();
+        self.pickup_callout = None;
         self.unlock_win_achievements(ctx);
         let _ = ctx.scores.submit(score_mode(self.mode), self.score as u64);
+        let newly_unlocked = self.progress.record_clear(self.selected_level);
+        self.maxwell_cameo = Some(crate::cameo::MaxwellCameo::new(
+            self.selected_level,
+            newly_unlocked,
+        ));
         self.state = GameState::GameOver { won: true };
         self.music.clear(ctx);
         ctx.emit_room_cue(&RoomCue::haptic(PlayerId::P1, "score"));
@@ -66,14 +73,99 @@ impl BreakoutGame {
         }
     }
 
+    pub(crate) fn return_to_level_select(&mut self, world: &mut World) {
+        self.progress.refresh_from_disk();
+        let next_selection = match &self.maxwell_cameo {
+            Some(cameo) => self
+                .progress
+                .next_suggested_level(cameo.level_index, &cameo.newly_unlocked),
+            None => self.selected_level,
+        };
+        self.music.reset_movement();
+        self.destroy_all_balls(world);
+        self.destroy_all_pickups(world);
+        self.clear_transient_visuals(world);
+        self.wrecking.stop();
+        self.maxwell_cameo = None;
+        self.pickup_callout = None;
+        self.locked_feedback = 0.0;
+        self.rest_tongs(world);
+        self.state = GameState::LevelSelect {
+            selection: next_selection as u8,
+        };
+    }
+
     pub(crate) fn reset_to_title(&mut self, world: &mut World) {
         self.music.reset_movement();
         self.destroy_all_balls(world);
         self.destroy_all_pickups(world);
         self.clear_transient_visuals(world);
         self.wrecking.stop();
+        self.maxwell_cameo = None;
+        self.pickup_callout = None;
+        self.locked_feedback = 0.0;
         self.rest_tongs(world);
         self.state = GameState::TitleScreen { selection: 0 };
+    }
+
+    /// Clear non-ECS match state and rebind persistent playfield handles after
+    /// the editor restores `ctx.world` to its pre-Play snapshot. Never spawns
+    /// or removes entities so authored scenes and kept paused edits stay intact.
+    pub(crate) fn reset_after_editor_stop(&mut self, ctx: &mut GameContext) {
+        self.pause.close();
+        self.settings_menu.close();
+        if let Some(wardrobe) = &mut self.wardrobe {
+            wardrobe.close(ctx);
+        }
+        self.physics.clear();
+        self.music.reset_movement();
+        self.ball = None;
+        self.extra_balls.clear();
+        self.chomped.clear();
+        self.pickups = Pickups::new();
+        self.wrecking.stop();
+        self.transient_visuals.clear();
+        self.score = 0;
+        self.lives = STARTING_LIVES;
+        self.combo = 0;
+        self.speed_mult = 1.0;
+        self.serving_side = PaddleSide::Bottom;
+        self.tongs = DEFAULT_TONGS;
+        self.paddle_targets_x = [0.0; 2];
+        self.paddle_body_positions_x = [0.0; 2];
+        self.bite_button_was_down = false;
+        self.locked_feedback = 0.0;
+        self.maxwell_cameo = None;
+        self.pickup_callout = None;
+        self.state = GameState::TitleScreen { selection: 0 };
+        self.rebind_persistent_entities(ctx.world);
+    }
+
+    fn rebind_persistent_entities(&mut self, world: &World) {
+        let entities = world.entities();
+        let live = |handle: Option<EntityId>| handle.filter(|entity| entities.contains(entity));
+        self.court = live(self.initial_playfield.court);
+        self.backdrop = live(self.initial_playfield.backdrop);
+        self.paddle = live(self.initial_playfield.paddle);
+        self.paddle_top = live(self.initial_playfield.paddle_top);
+        self.tong = live(self.initial_playfield.tong);
+        self.tong_top = live(self.initial_playfield.tong_top);
+        self.bottom_sensor = live(self.initial_playfield.bottom_sensor);
+        self.top_sensor = live(self.initial_playfield.top_sensor);
+        self.walls = self
+            .initial_playfield
+            .walls
+            .iter()
+            .copied()
+            .filter(|entity| entities.contains(entity))
+            .collect();
+        self.wall_strips = self
+            .initial_playfield
+            .wall_strips
+            .iter()
+            .copied()
+            .filter(|entity| entities.contains(entity))
+            .collect();
     }
 
     /// Put each tong back at rest, closed in the facing it holds, and ask each jaw for

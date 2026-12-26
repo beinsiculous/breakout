@@ -4,251 +4,367 @@
   "velocity": 127,
   "gain": 0.8,
   "backing_pitch_classes": [
+    0,
     2,
     4,
     7,
+    9,
     11
   ],
   "cue_pitch_classes": [
     2,
     4,
     7,
-    11
+    9
   ],
   "renders": [
     {
       "instrument": 0,
-      "key": 40,
-      "ticks": 960,
-      "wav": "rendered/shelf_bass_40.wav"
-    },
-    {
-      "instrument": 0,
-      "key": 43,
-      "ticks": 960,
-      "wav": "rendered/shelf_bass_43.wav"
-    },
-    {
-      "instrument": 0,
-      "key": 47,
-      "ticks": 960,
-      "wav": "rendered/shelf_bass_47.wav"
-    },
-    {
-      "instrument": 0,
-      "key": 50,
-      "ticks": 960,
-      "wav": "rendered/shelf_bass_50.wav"
-    },
-    {
-      "instrument": 1,
       "key": 64,
-      "ticks": 960,
-      "wav": "rendered/rising_glass_64.wav"
+      "ticks": 1056,
+      "wav": "rendered/intro_bell_64.wav"
     },
     {
-      "instrument": 1,
-      "key": 67,
-      "ticks": 960,
-      "wav": "rendered/rising_glass_67.wav"
+      "instrument": 0,
+      "key": 69,
+      "ticks": 576,
+      "wav": "rendered/intro_bell_69.wav"
     },
     {
-      "instrument": 1,
+      "instrument": 0,
       "key": 71,
-      "ticks": 960,
-      "wav": "rendered/rising_glass_71.wav"
+      "ticks": 576,
+      "wav": "rendered/intro_bell_71.wav"
     },
     {
-      "instrument": 1,
+      "instrument": 0,
+      "key": 72,
+      "ticks": 576,
+      "wav": "rendered/intro_bell_72.wav"
+    },
+    {
+      "instrument": 0,
       "key": 74,
-      "ticks": 960,
-      "wav": "rendered/rising_glass_74.wav"
+      "ticks": 576,
+      "wav": "rendered/intro_bell_74.wav"
     },
     {
-      "instrument": 1,
+      "instrument": 0,
       "key": 76,
-      "ticks": 960,
-      "wav": "rendered/rising_glass_76.wav"
+      "ticks": 1056,
+      "wav": "rendered/intro_bell_76.wav"
     },
     {
       "instrument": 1,
-      "key": 79,
-      "ticks": 960,
-      "wav": "rendered/rising_glass_79.wav"
+      "key": 40,
+      "ticks": 1056,
+      "wav": "rendered/slow_bass_40.wav"
     },
     {
       "instrument": 1,
+      "key": 43,
+      "ticks": 576,
+      "wav": "rendered/slow_bass_43.wav"
+    },
+    {
+      "instrument": 1,
+      "key": 45,
+      "ticks": 576,
+      "wav": "rendered/slow_bass_45.wav"
+    },
+    {
+      "instrument": 1,
+      "key": 47,
+      "ticks": 480,
+      "wav": "rendered/slow_bass_47.wav"
+    },
+    {
+      "instrument": 1,
+      "key": 48,
+      "ticks": 1296,
+      "wav": "rendered/slow_bass_48.wav"
+    },
+    {
+      "instrument": 2,
+      "key": 81,
+      "ticks": 1536,
+      "wav": "rendered/glocken_melody_81.wav"
+    },
+    {
+      "instrument": 2,
       "key": 83,
-      "ticks": 960,
-      "wav": "rendered/rising_glass_83.wav"
-    },
-    {
-      "instrument": 1,
-      "key": 86,
-      "ticks": 960,
-      "wav": "rendered/rising_glass_86.wav"
+      "ticks": 1632,
+      "wav": "rendered/glocken_melody_83.wav"
     },
     {
       "instrument": 2,
-      "key": 52,
-      "ticks": 960,
-      "wav": "rendered/dust_chord_52.wav"
+      "key": 84,
+      "ticks": 1632,
+      "wav": "rendered/glocken_melody_84.wav"
     },
     {
       "instrument": 2,
-      "key": 59,
-      "ticks": 960,
-      "wav": "rendered/dust_chord_59.wav"
-    },
-    {
-      "instrument": 2,
-      "key": 62,
-      "ticks": 960,
-      "wav": "rendered/dust_chord_62.wav"
+      "key": 88,
+      "ticks": 1536,
+      "wav": "rendered/glocken_melody_88.wav"
     },
     {
       "instrument": 3,
-      "key": 36,
-      "ticks": 960,
-      "wav": "rendered/break_kick_36.wav"
+      "key": 84,
+      "ticks": 480,
+      "wav": "rendered/shimmer_arp_84.wav"
+    },
+    {
+      "instrument": 3,
+      "key": 88,
+      "ticks": 480,
+      "wav": "rendered/shimmer_arp_88.wav"
+    },
+    {
+      "instrument": 3,
+      "key": 91,
+      "ticks": 576,
+      "wav": "rendered/shimmer_arp_91.wav"
+    },
+    {
+      "instrument": 3,
+      "key": 93,
+      "ticks": 576,
+      "wav": "rendered/shimmer_arp_93.wav"
+    },
+    {
+      "instrument": 3,
+      "key": 95,
+      "ticks": 576,
+      "wav": "rendered/shimmer_arp_95.wav"
+    },
+    {
+      "instrument": 3,
+      "key": 96,
+      "ticks": 576,
+      "wav": "rendered/shimmer_arp_96.wav"
+    },
+    {
+      "instrument": 3,
+      "key": 100,
+      "ticks": 576,
+      "wav": "rendered/shimmer_arp_100.wav"
     },
     {
       "instrument": 4,
-      "key": 38,
-      "ticks": 960,
-      "wav": "rendered/break_snare_38.wav"
+      "key": 40,
+      "ticks": 1056,
+      "wav": "rendered/drop_bass_40.wav"
+    },
+    {
+      "instrument": 4,
+      "key": 43,
+      "ticks": 576,
+      "wav": "rendered/drop_bass_43.wav"
+    },
+    {
+      "instrument": 4,
+      "key": 45,
+      "ticks": 576,
+      "wav": "rendered/drop_bass_45.wav"
+    },
+    {
+      "instrument": 4,
+      "key": 47,
+      "ticks": 480,
+      "wav": "rendered/drop_bass_47.wav"
+    },
+    {
+      "instrument": 4,
+      "key": 48,
+      "ticks": 1536,
+      "wav": "rendered/drop_bass_48.wav"
     },
     {
       "instrument": 5,
-      "key": 42,
-      "ticks": 960,
-      "wav": "rendered/shaker_42.wav"
+      "key": 64,
+      "ticks": 1056,
+      "wav": "rendered/max_nasty_64.wav"
     },
     {
-      "instrument": 6,
+      "instrument": 5,
+      "key": 67,
+      "ticks": 576,
+      "wav": "rendered/max_nasty_67.wav"
+    },
+    {
+      "instrument": 5,
+      "key": 69,
+      "ticks": 576,
+      "wav": "rendered/max_nasty_69.wav"
+    },
+    {
+      "instrument": 5,
       "key": 71,
-      "ticks": 960,
-      "wav": "rendered/brick_glass_71.wav"
+      "ticks": 480,
+      "wav": "rendered/max_nasty_71.wav"
+    },
+    {
+      "instrument": 5,
+      "key": 72,
+      "ticks": 1536,
+      "wav": "rendered/max_nasty_72.wav"
     },
     {
       "instrument": 6,
+      "key": 36,
+      "ticks": 180,
+      "wav": "rendered/maxwell_drums_36.wav"
+    },
+    {
+      "instrument": 6,
+      "key": 37,
+      "ticks": 180,
+      "wav": "rendered/maxwell_drums_37.wav"
+    },
+    {
+      "instrument": 6,
+      "key": 38,
+      "ticks": 180,
+      "wav": "rendered/maxwell_drums_38.wav"
+    },
+    {
+      "instrument": 6,
+      "key": 39,
+      "ticks": 198,
+      "wav": "rendered/maxwell_drums_39.wav"
+    },
+    {
+      "instrument": 6,
+      "key": 51,
+      "ticks": 528,
+      "wav": "rendered/maxwell_drums_51.wav"
+    },
+    {
+      "instrument": 7,
       "key": 74,
-      "ticks": 960,
+      "ticks": 576,
       "wav": "rendered/brick_glass_74.wav"
     },
     {
-      "instrument": 6,
+      "instrument": 7,
       "key": 76,
-      "ticks": 960,
+      "ticks": 576,
       "wav": "rendered/brick_glass_76.wav"
     },
     {
-      "instrument": 6,
+      "instrument": 7,
       "key": 79,
-      "ticks": 960,
+      "ticks": 576,
       "wav": "rendered/brick_glass_79.wav"
     },
     {
-      "instrument": 6,
-      "key": 83,
-      "ticks": 960,
-      "wav": "rendered/brick_glass_83.wav"
+      "instrument": 7,
+      "key": 81,
+      "ticks": 480,
+      "wav": "rendered/brick_glass_81.wav"
     },
     {
-      "instrument": 6,
+      "instrument": 7,
       "key": 86,
-      "ticks": 960,
+      "ticks": 480,
       "wav": "rendered/brick_glass_86.wav"
     },
     {
       "instrument": 7,
+      "key": 88,
+      "ticks": 576,
+      "wav": "rendered/brick_glass_88.wav"
+    },
+    {
+      "instrument": 8,
       "key": 74,
-      "ticks": 960,
+      "ticks": 480,
       "wav": "rendered/foil_crunch_74.wav"
     },
     {
-      "instrument": 7,
+      "instrument": 8,
       "key": 76,
-      "ticks": 960,
+      "ticks": 480,
       "wav": "rendered/foil_crunch_76.wav"
     },
     {
-      "instrument": 7,
+      "instrument": 8,
       "key": 79,
-      "ticks": 960,
+      "ticks": 480,
       "wav": "rendered/foil_crunch_79.wav"
     },
     {
-      "instrument": 7,
-      "key": 83,
-      "ticks": 960,
-      "wav": "rendered/foil_crunch_83.wav"
+      "instrument": 8,
+      "key": 81,
+      "ticks": 480,
+      "wav": "rendered/foil_crunch_81.wav"
     },
     {
-      "instrument": 7,
+      "instrument": 8,
       "key": 86,
-      "ticks": 960,
+      "ticks": 480,
       "wav": "rendered/foil_crunch_86.wav"
     },
     {
-      "instrument": 8,
+      "instrument": 9,
       "key": 52,
-      "ticks": 960,
+      "ticks": 480,
       "wav": "rendered/tong_bounce_52.wav"
     },
     {
-      "instrument": 8,
+      "instrument": 9,
       "key": 55,
-      "ticks": 960,
+      "ticks": 480,
       "wav": "rendered/tong_bounce_55.wav"
     },
     {
-      "instrument": 8,
-      "key": 59,
-      "ticks": 960,
-      "wav": "rendered/tong_bounce_59.wav"
+      "instrument": 9,
+      "key": 57,
+      "ticks": 480,
+      "wav": "rendered/tong_bounce_57.wav"
     },
     {
-      "instrument": 8,
+      "instrument": 9,
       "key": 62,
-      "ticks": 960,
+      "ticks": 480,
       "wav": "rendered/tong_bounce_62.wav"
     },
     {
-      "instrument": 9,
+      "instrument": 10,
       "key": 40,
-      "ticks": 960,
+      "ticks": 480,
       "wav": "rendered/fallen_shelf_40.wav"
     },
     {
-      "instrument": 9,
-      "key": 47,
-      "ticks": 960,
-      "wav": "rendered/fallen_shelf_47.wav"
+      "instrument": 10,
+      "key": 45,
+      "ticks": 480,
+      "wav": "rendered/fallen_shelf_45.wav"
     },
     {
-      "instrument": 10,
+      "instrument": 11,
       "key": 74,
-      "ticks": 960,
+      "ticks": 480,
       "wav": "rendered/tong_slide_74.wav"
     },
     {
-      "instrument": 10,
+      "instrument": 11,
       "key": 76,
-      "ticks": 960,
+      "ticks": 480,
       "wav": "rendered/tong_slide_76.wav"
     },
     {
-      "instrument": 10,
+      "instrument": 11,
       "key": 79,
-      "ticks": 960,
+      "ticks": 480,
       "wav": "rendered/tong_slide_79.wav"
     },
     {
-      "instrument": 10,
-      "key": 83,
-      "ticks": 960,
-      "wav": "rendered/tong_slide_83.wav"
+      "instrument": 11,
+      "key": 81,
+      "ticks": 480,
+      "wav": "rendered/tong_slide_81.wav"
     }
   ]
 }

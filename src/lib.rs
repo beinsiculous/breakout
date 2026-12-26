@@ -8,6 +8,7 @@
 //! window, `web_entry.rs` for the browser's editor bundle.
 
 mod achievements;
+mod cameo;
 mod chaos_theme;
 mod constants;
 #[cfg(test)]
@@ -31,12 +32,21 @@ mod movement;
 #[cfg(test)]
 mod music_tests;
 mod power_ups;
+mod progress;
+mod pyramid_select;
+#[cfg(test)]
+mod pyramid_select_tests;
 mod spawning;
 #[cfg(test)]
 mod settings_tests;
 #[cfg(test)]
 mod test_support;
+#[cfg(test)]
+mod touch_tests;
 mod types;
+mod wardrobe;
+mod grips;
+mod player_labels;
 
 #[cfg(target_arch = "wasm32")]
 mod web_entry;
@@ -67,9 +77,18 @@ pub fn game_config(asset_base: &str) -> GameConfig {
         // The art is 1x with nearest filtering, so snapping every sprite's origin to a
         // whole device pixel is what keeps it crisp at this window size.
         .with_pixel_snap(true)
+        .with_min_playfield_size()
         .with_startup_splashes(STARTUP_CARDS)
         .with_window_icon(WINDOW_ICON)
         .with_asset_base_path(asset_base)
+        .with_touch_controls(
+            // Player one's own tong is the bottom one: up bites. A phone in a Party Room is
+            // the top one's, so its page names the same two the other way round.
+            TouchControls::new(TouchLayout::HorizontalPaddle)
+                .with_button(GameAction::MoveUp, "Bite")
+                .with_button(GameAction::MoveDown, "Open")
+                .with_button(GameAction::Action1, "Launch"),
+        )
 }
 
 /// Load one synced sheet by the path its spec names. Fail-loud: the sheets ship with
@@ -109,9 +128,11 @@ impl Game for BreakoutGame {
         self.sheets.candy_wrecking = load_sheet(ctx.assets, &CANDY_WRECKING);
         self.sheets.candy_insiculous = load_sheet(ctx.assets, &CANDY_INSICULOUS);
         self.sheets.tong_left = load_sheet(ctx.assets, &TONG_LEFT);
-        self.sheets.tong_right = load_sheet(ctx.assets, &TONG_RIGHT);
+        self.sheets.tong_right = self.sheets.tong_left.clone();
+        self.wardrobe = Some(grips::load(ctx, &self.sheets.tong_left, "food-pyramid"));
         self.sheets.court = load_sheet(ctx.assets, &COURT_TILE);
         self.sheets.court_edge = load_sheet(ctx.assets, &COURT_EDGE);
+        self.sheets.dr_maxwell = load_sheet(ctx.assets, &crate::cameo::DR_MAXWELL);
 
         // The counter first: the surface everything else stands on. It and the grid
         // over it stay up under the menus, as Tong's court does.
@@ -123,6 +144,18 @@ impl Game for BreakoutGame {
         // rebuild_playfield() at every match start. Solo layout here just so the
         // editor sees a populated scene before play.
         self.rebuild_playfield(ctx.world, GameMode::SinglePlayer);
+        self.initial_playfield = InitialPlayfield {
+            court: self.court,
+            backdrop: self.backdrop,
+            paddle: self.paddle,
+            paddle_top: self.paddle_top,
+            tong: self.tong,
+            tong_top: self.tong_top,
+            bottom_sensor: self.bottom_sensor,
+            top_sensor: self.top_sensor,
+            walls: self.walls.clone(),
+            wall_strips: self.wall_strips.clone(),
+        };
 
         self.music.start(ctx);
         log::info!("food pyramid: init complete");
@@ -134,8 +167,17 @@ impl Game for BreakoutGame {
 
     fn update(&mut self, ctx: &mut GameContext) {
         self.frame_count = self.frame_count.wrapping_add(1);
+        self.progress.tick_flush(ctx.delta_time);
         self.music.update(ctx);
 
+        if self.update_players(ctx) {
+            if self.pause.is_active() {
+                ctx.time_scale = self.pause.time_scale();
+                self.emit_collider_overlay(ctx);
+            }
+            self.draw_ui(ctx);
+            return;
+        }
         match self.state.clone() {
             GameState::TitleScreen { selection } => self.update_title_input(ctx, selection),
             GameState::LevelSelect { selection } => self.update_level_select_input(ctx, selection),
@@ -145,5 +187,9 @@ impl Game for BreakoutGame {
 
         self.update_entity_visibility(ctx);
         self.draw_ui(ctx);
+    }
+
+    fn on_play_stopped(&mut self, ctx: &mut GameContext) {
+        self.reset_after_editor_stop(ctx);
     }
 }

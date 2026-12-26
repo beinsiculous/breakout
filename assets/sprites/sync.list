@@ -10,7 +10,8 @@
 # check_no_ai_assets.sh gate must still find them until Jesse's cleanup pass
 # turns them into hand-cleaned masters outside deion_assets/ai/.
 #
-# deion_assets e1d0a0adacdd5c3427e2f713976e7a8f52eca5cb
+# deion_assets 885d2dd20abcab3c762b81d0ccb473438291c5b7
+ai/sidescroller/dr_maxwell/ai_dr_maxwell.png
 ai/sidescroller/props/pyramid_watermelon/ai_pyramid_watermelon_64x32.png
 ai/sidescroller/props/pyramid_broccoli/ai_pyramid_broccoli_64x32.png
 ai/sidescroller/props/pyramid_baguette/ai_pyramid_baguette_64x32.png
@@ -22,8 +23,12 @@ ai/sidescroller/props/pyramid_wrecking_candy/ai_pyramid_wrecking_candy_48x48.png
 ai/sidescroller/props/pyramid_insiculous_candy/ai_pyramid_insiculous_candy_48x48.png
 ai/sidescroller/deion_32/ai_deion_32.png
 ai/sidescroller/deion_ice_32/ai_deion_ice_32.png
-ai/sidescroller/tong_left/ai_tong_left.png
-ai/sidescroller/tong_right/ai_tong_right.png
+ai/sidescroller/tong_candy/ai_tong_candy.png
+ai/sidescroller/tong_candy_mustard/ai_tong_candy_mustard.png
+ai/sidescroller/tong_candy_berry/ai_tong_candy_berry.png
+ai/sidescroller/tong_ice/ai_tong_ice.png
+ai/sidescroller/tong_ice_mustard/ai_tong_ice_mustard.png
+ai/sidescroller/tong_ice_berry/ai_tong_ice_berry.png
 ai/sidescroller/tiles/tong_court/ai_tong_court_64x64.png
 ai/sidescroller/props/tong_court_edge/ai_tong_court_edge_64x16.png
 ai/branding/be_insiculous/ai_be_insiculous_320x192.png

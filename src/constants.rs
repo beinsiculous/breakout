@@ -30,13 +30,19 @@ const CANDY_CELL: Vec2 = Vec2::new(48.0, 48.0);
 const COURT_TILE_CELL: Vec2 = Vec2::new(64.0, 64.0);
 const COURT_EDGE_CELL: Vec2 = Vec2::new(64.0, 16.0);
 
+pub(crate) const PREVIEW_TURN: ImageRotation = ImageRotation::Left;
+pub(crate) const CANDY_MUSTARD: &str = "sprites/ai_tong_candy_mustard.png";
+pub(crate) const CANDY_BERRY: &str = "sprites/ai_tong_candy_berry.png";
+pub(crate) const ICE_MUSTARD: &str = "sprites/ai_tong_ice_mustard.png";
+pub(crate) const ICE_BERRY: &str = "sprites/ai_tong_ice_berry.png";
+
 pub(crate) const TONG_LEFT: SheetSpec = SheetSpec {
-    path: "sprites/ai_tong_left.png",
+    path: "sprites/ai_tong_candy.png",
     cell: TONG_CELL,
     bounds: TONG_CLOSED_BOUNDS,
 };
 pub(crate) const TONG_RIGHT: SheetSpec = SheetSpec {
-    path: "sprites/ai_tong_right.png",
+    path: "sprites/ai_tong_ice.png",
     cell: TONG_CELL,
     bounds: TONG_CLOSED_BOUNDS,
 };
@@ -258,11 +264,11 @@ pub(crate) const COMBO_TARGET: u32 = 5;
 /// Extra margin past the window edge before an off-screen ball counts as
 /// lost (safety net for CCD misses / NaN positions).
 pub(crate) const BALL_LOST_BOUNDS_PAD: f32 = 60.0;
-/// How far inside the window's edge a lost ball's splash is drawn: the loss sensor
-/// fires with the ball's centre outside the window, where a splash would not show. The
-/// splash's body sits on the edge; at co-op's open top edge its crest may clip off the
-/// window.
-pub(crate) const SPLASH_EDGE_INSET: f32 = BALL_RADIUS + 2.0;
+/// Score and player labels occupy one rail at each open edge.
+pub(crate) const RAIL_HEIGHT: f32 = 16.0;
+/// The loss sensor fires outside the window. Draw the splash body just
+/// inside the rail, with the same two pixels of clearance at either end.
+pub(crate) const SPLASH_EDGE_INSET: f32 = RAIL_HEIGHT + BALL_RADIUS + 2.0;
 
 // Radial impulses rippled into the backdrop grid, one strength and radius per event
 // that disturbs it.
@@ -286,9 +292,8 @@ pub(crate) const DEBUG_COLLIDER_COLOR: Vec4 = Vec4::new(1.0, 0.2, 1.0, 0.9);
 pub(crate) const DEBUG_COLLIDER_EMISSIVE: f32 = 2.0;
 
 // Particle tints — every art sprite is drawn white, so these colour only the bursts.
-/// Player 1's paddle-hit spray: the red of the left tong's grip.
+/// Hit colors belong to the seats even when the grips match.
 pub(crate) const P1_BURST_COLOR: Vec4 = rgb(0xD33F4C);
-/// Player 2's paddle-hit spray: the water blue of the right tong's grip.
 pub(crate) const P2_BURST_COLOR: Vec4 = rgb(0x29D1EA);
 /// An armor hit's spark: the foil's plate neutral.
 pub(crate) const FOIL_BURST_COLOR: Vec4 = rgb(0xCFC9DC);
@@ -460,7 +465,7 @@ mod tests {
         assert_eq!(BALL_WATER.sprite_offset(), Vec2::new(0.0, 9.0));
         assert_eq!(SERVE_OFFSET_Y, 28.0);
         assert_eq!(EXTRA_BALL_OFFSET_Y, 42.0);
-        assert_eq!(SPLASH_EDGE_INSET, 17.0);
+        assert_eq!(SPLASH_EDGE_INSET, 33.0);
     }
 
     #[test]

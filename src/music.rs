@@ -1,4 +1,4 @@
-//! Shelf Breaker: original E-minor breakbeat with independently triggered feedback.
+//! Twin Suns: original 120 BPM E-minor atmospheric electro-breakbeat with independently triggered feedback.
 //! The backing plays under menus and pauses. Destroyed bricks and clear rewards
 //! use the game's source; surviving armor and paddle bounces use their entity source.
 //! Brick and armor share the march cursor; paddle follows a continuously tiled bass

@@ -326,6 +326,11 @@ pub(crate) fn spawn_bricks_2p(world: &mut World, sheets: &Sheets) {
     spawn_brick_grid(world, sheets, brick_y_2p)
 }
 
+/// Balls occupy their own group and exclude it from their filter so mirrored
+/// double serves and multiball extras do not collide with each other or resolve
+/// a degenerate zero-distance overlap on launch.
+const BALL_COLLISION_GROUP: u32 = 1 << 1;
+
 impl BreakoutGame {
     /// Spawn Deion as the water ball at `position`. The collider is a true circle on his
     /// body, so reflections match what the player sees; the mohawk above it is not
@@ -333,6 +338,11 @@ impl BreakoutGame {
     /// spawned — a body repositioned later lands only at the next physics step.
     pub(crate) fn spawn_ball(&self, world: &mut World, name: &str, position: Vec2) -> EntityId {
         let (sprite, animation) = art_components(&self.sheets.ball_water, &BALL_WATER, BALL_WATER_DEPTH);
+        let mut collider = Collider::circle_collider(BALL_RADIUS)
+            .with_friction(0.0)
+            .with_restitution(1.0);
+        collider.collision_groups = BALL_COLLISION_GROUP;
+        collider.collision_filter = !BALL_COLLISION_GROUP;
         world.spawn()
             .with(Name::new(name))
             .with(Transform2D::from_parts(position, 0.0, BALL_WATER.scale()))
@@ -345,9 +355,7 @@ impl BreakoutGame {
                 .with_linear_damping(0.0)
                 .with_angular_damping(0.0)
                 .with_ccd(true))
-            .with(Collider::circle_collider(BALL_RADIUS)
-                .with_friction(0.0)
-                .with_restitution(1.0))
+            .with(collider)
             .id()
     }
 }

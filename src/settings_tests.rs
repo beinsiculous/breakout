@@ -59,6 +59,7 @@ fn open_from_title(harness: &mut Harness) {
 fn open_from_pause(harness: &mut Harness) {
     harness.tap(KeyCode::Escape);
     harness.tap(KeyCode::ArrowDown);
+    harness.tap(KeyCode::ArrowDown);
     harness.tap(KeyCode::Enter);
 }
 

@@ -191,7 +191,10 @@ pub(crate) fn register_brick_components() {
 }
 
 pub(crate) fn match_bricks(world: &World) -> Vec<EntityId> {
-    world.query_entities::<Pair<BrickState, MatchBrick>>()
+    let mut bricks = world.query_entities::<Pair<BrickState, MatchBrick>>();
+    // Sort by EntityId so match restarts destroy Rapier bodies in deterministic order.
+    bricks.sort_unstable();
+    bricks
 }
 
 /// Power-up candies dropped by special bricks (the insiculous trio: two
@@ -227,6 +230,7 @@ pub(crate) struct Sheets {
     pub(crate) tong_right: SpriteSheet,
     pub(crate) court: SpriteSheet,
     pub(crate) court_edge: SpriteSheet,
+    pub(crate) dr_maxwell: SpriteSheet,
 }
 
 impl Sheets {
@@ -254,13 +258,32 @@ impl Default for Sheets {
             tong_right: SpriteSheet::placeholder(),
             court: SpriteSheet::placeholder(),
             court_edge: SpriteSheet::placeholder(),
+            dr_maxwell: SpriteSheet::placeholder(),
         }
     }
+}
+
+/// Persistent playfield entity handles captured after `init()` builds the
+/// initial scene, so `on_play_stopped` can rebind without inspecting editable
+/// `Name` components.
+#[derive(Default)]
+pub(crate) struct InitialPlayfield {
+    pub(crate) court: Option<EntityId>,
+    pub(crate) backdrop: Option<EntityId>,
+    pub(crate) paddle: Option<EntityId>,
+    pub(crate) paddle_top: Option<EntityId>,
+    pub(crate) tong: Option<EntityId>,
+    pub(crate) tong_top: Option<EntityId>,
+    pub(crate) bottom_sensor: Option<EntityId>,
+    pub(crate) top_sensor: Option<EntityId>,
+    pub(crate) walls: Vec<EntityId>,
+    pub(crate) wall_strips: Vec<EntityId>,
 }
 
 pub struct BreakoutGame {
     pub(crate) physics: PhysicsSystem,
     pub(crate) sheets: Sheets,
+    pub(crate) initial_playfield: InitialPlayfield,
 
     /// Player 1's paddle body: a kinematic capsule the size of the closed tong.
     pub(crate) paddle: Option<EntityId>,
@@ -330,13 +353,32 @@ pub struct BreakoutGame {
     pub(crate) debug_colliders: bool,
     /// Engine pause menu (Esc/Start toggles during a match).
     pub(crate) pause: PauseMenu,
+    pub(crate) wardrobe: Option<engine_core::players_menu::Wardrobe<SpriteSheet>>,
     /// The Settings menu the pause menu also carries, opened from the title screen.
     pub(crate) settings_menu: SettingsMenu,
     /// The title screen's art, loaded in `init`; `None` when it did not load, and the
     /// title keeps its plain centred menu.
     pub(crate) title_art: Option<TitleArt>,
-    /// Shelf Breaker and the moments that play it.
+    /// Twin Suns and the moments that play it.
     pub(crate) music: crate::music::Music,
+    /// Persistent tier unlock progress across the six pyramid tiers.
+    pub(crate) progress: crate::progress::PyramidProgress,
+    /// Remembers left/right column when climbing vertically through single-card tiers.
+    pub(crate) pyramid_column: u8,
+    /// Seconds remaining to emphasize a locked tier requirement after a refused launch.
+    pub(crate) locked_feedback: f32,
+    /// Active Dr. Maxwell victory taunt cameo on `GameOver { won: true }`.
+    pub(crate) maxwell_cameo: Option<crate::cameo::MaxwellCameo>,
+    /// Brief tier-themed callout in the HUD rail after catching a power-up candy.
+    pub(crate) pickup_callout: Option<(PickupKind, &'static str, f32)>,
+}
+
+impl BreakoutGame {
+    /// Attach a persistent save slot for pyramid tier unlocks (omitted in editor & tests).
+    pub fn with_progress_save_path(mut self, path: impl Into<std::path::PathBuf>) -> Self {
+        self.progress = crate::progress::PyramidProgress::with_path(path);
+        self
+    }
 }
 
 impl Default for BreakoutGame {
@@ -344,6 +386,7 @@ impl Default for BreakoutGame {
         Self {
             physics: PhysicsSystem::with_config(PhysicsConfig::top_down()),
             sheets: Sheets::default(),
+            initial_playfield: InitialPlayfield::default(),
             paddle: None,
             paddle_top: None,
             paddle_targets_x: [0.0; 2],
@@ -375,10 +418,16 @@ impl Default for BreakoutGame {
             speed_mult: 1.0,
             combo: 0,
             debug_colliders: false,
-            pause: PauseMenu::with_settings(crate::menu::settings_descriptor()),
+            pause: PauseMenu::with_settings(crate::menu::settings_descriptor()).with_players(),
+            wardrobe: None,
             settings_menu: SettingsMenu::new(crate::menu::settings_descriptor()),
             title_art: None,
             music: crate::music::Music::default(),
+            progress: crate::progress::PyramidProgress::in_memory(),
+            pyramid_column: 0,
+            locked_feedback: 0.0,
+            maxwell_cameo: None,
+            pickup_callout: None,
         }
     }
 }

@@ -15,6 +15,24 @@ cargo clippy                  # must stay clean
 
 The game depends on the `insiculous_2d` engine by relative path (`../../insiculous_2d`); both checkouts must sit side by side or nothing builds. Engine crates used: `engine_core` (always) and `editor_integration` (only behind the `editor` feature). The `deion_assets` symlink at the repo root points to the shared art repo (`../deion_assets`) — read-only reference, never write through it.
 
+## Local players
+
+The `grips.rs` catalog, preview and equipment changes match Tong byte for byte. Run the working
+set's `scripts/check-tong-jaw-sync.sh` after editing either copy. The Food
+Pyramid reads flattened sheets, turns the preview left and uses its own
+roster. `wardrobe.rs` changes each detached tong's texture. Keep its clip,
+jaw collider, ball and current serve in place. `player_labels.rs` uses the
+space above and below the court for the matching identities.
+
+The title menu allows changes to both seats. Pause allows outfit changes for
+active local players. Run the engine wardrobe update before handling game
+input and keep the pause clock stopped while editing. Names come from
+`Wardrobe::label`, which hides them while a Party Room shares the screen.
+Keep seat numbers visible even when names are hidden. The editor uses a
+temporary roster. Browser profiles live in `beinsiculous.games.food-pyramid.players`
+and native profiles in `food-pyramid.players.json`. Scores and achievements
+stay in the existing device slots.
+
 ## Architecture
 
 This is a single-crate game (`insiculous_breakout`) built on the in-house `insiculous_2d` ECS engine. `BreakoutGame` (in `src/types.rs`) implements the engine's `Game` trait in `src/main.rs` — `init()` loads the sheets and builds the persistent scaffolding (the counter, the backdrop grid, the solo playfield), `update()` runs once per frame. With `--features editor` the identical game runs inside the engine's scene editor via `editor_integration::run_game_with_editor`, and at `/playground/food-pyramid/` in the browser (the same feature, built by the engine's `build_wasm.sh --kind editor` and served from the site); no game code changes between the modes.
@@ -28,11 +46,14 @@ This is a single-crate game (`insiculous_breakout`) built on the in-house `insic
 - `types.rs` — `BreakoutGame` state, `Sheets`, `GameState`, `GameMode` (SinglePlayer / TwoPlayerCoop), `PaddleSide`, `Facing` and `tong_state`, `Jaw` and each tong's `TongControl`, the clip names (the contract with the sidecars), `BrickState`, `PickupKind`
 - `jaw.rs` — Tong's measured jaw (the shared block, byte-identical with `games/pong/src/jaw.rs`) and the quarter turn that makes it a paddle body's collider, field-side arm only
 - `spawning.rs` — the clip machines (the tong's ten states, ball, candy, one-shot), paddle bodies (kinematic, born wearing the closed capsule) and the tongs drawn on them, walls and their edge strips, loss sensors, the counter, the backdrop, ball (dynamic, CCD, restitution 1.0), one-shot effects, generated fallback brick grids, `rebuild_playfield()`
-- `levels.rs` — level rosters (`LEVELS` / `LEVELS_2P`), scene loading and legacy brick conversion
+- `levels.rs` — six-tier pyramid rosters (`LEVELS` / `LEVELS_2P`), scene loading and legacy brick conversion
+- `progress.rs` — pyramid gate rules (L1+L2 → L3 → L4/L5 → L6 via either L4 or L5) and versioned save/merge persistence (`saves/food-pyramid_progress.json` natively, `beinsiculous.games.food-pyramid.progress` on the web, in-memory in editor/tests)
+- `pyramid_select.rs` — the 1992-USDA-style four-row pyramid level select (layout, 2D navigation, hit-testing, rendering, screen-reader selection)
+- `cameo.rs` — Dr. Maxwell's synced `taunt`→`idle` victory cameo, tier taunt lines, and unlock banners (reusing the single `clear` music trigger)
 - `gameplay/` — `mod.rs` (frame orchestration + pause gate + the F1 collider overlay), `paddles.rs` (input, the jaw's asks and machine, the body dressed in the drawn pose, offset-based bounce aim and the chomp, the tongs' placement and facing), `balls.rs` (serve glue, launch, velocity maintenance, loss, the splash and the scowl), `bricks.rs` (hit resolution + `brick_bounce_velocity`, the foil tearing), `flow.rs` (state transitions, win detection, visibility, the backdrop's theme, the one-shots' drain)
 - `power_ups.rs` — what candies DO (multiball / wrecking / insiculous), the collect one-shot, the wrecking sheet swap; tracking mechanics come from the engine's `Pickups<K>` / `EffectTimer`
 - `menu.rs` — menu input handlers + `start_game()` (the match-start reset, which also re-aims the song)
-- `music.rs` — Shelf Breaker: the seven bindings, the moments that trigger them, the game's counts and the beat pulse, over the engine's `GameMusic` (§ Music below)
+- `music.rs` — Twin Suns: the seven bindings, the moments that trigger them, the game's counts and the beat pulse, over the engine's `GameMusic` (§ Music below)
 - `drawing.rs` — all UI (MenuPanel menus, HUD, game-over panel, pause overlay)
 - `effects.rs` — particle burst configs; `chaos_theme.rs` — the Normal-mode palette over the engine's `ChaosTheme` (the grid colour, and the menu panels' background and border)
 - `scripts/regenerate_levels.py` — the stock scene normalizer. `--check` verifies the shared prefab format
@@ -42,7 +63,7 @@ This is a single-crate game (`insiculous_breakout`) built on the in-house `insic
 
 **THE footgun — destroy-on-contact cancels rapier's impulse.** Bricks are static bodies destroyed the frame a ball contact starts. Destroying the body cancels rapier's contact impulse, so on corner hits or in the gap between two bricks (horizontal contact normal) nothing pushes the ball back — it would plough straight through the grid. The fix is `brick_bounce_velocity()` in `gameplay/bricks.rs`: the game supplies the reflection itself, pushing the ball's velocity away from the destroyed brick on the dominant contact axis (normalized by brick half-extents; ties go vertical). It is direction-agnostic (handles balls arriving downward off the top paddle) and idempotent (if rapier already reflected, it changes nothing). Armored bricks that merely take damage SURVIVE the contact, so rapier's natural reflection lands and no correction is applied. Regression tests for this live in `gameplay_tests.rs` and in the engine at `crates/physics/tests/ball_brick_bounce.rs`.
 
-**Level scene system.** Brick layouts are authored as engine scene RON files in `assets/scenes/` — `level{1..4}.scene.ron` (solo) and `level{1..4}_2p.scene.ron` (co-op middle-band layouts), one per chaos mode, rostered in `levels.rs` (`LEVELS` / `LEVELS_2P` consts; chaos mode is a property of the level, not a separate menu). On every `start_game()` the selected scene is loaded fresh via `SceneLoader::load_from_file` (raw filesystem path — it does NOT go through `asset_base_path`, so `level_scene_path()` anchors it explicitly) and instantiated; missing/broken/empty scenes warn and fall back to the generated grid in `spawning.rs`, so the worst case is the classic layout, never a brickless game. Conventions inside the scenes:
+**Level scene system.** Brick layouts are authored as engine scene RON files in `assets/scenes/` — `level{1..6}.scene.ron` (solo) and `level{1..6}_2p.scene.ron` (co-op middle-band layouts), one single-food tier per pyramid level (Fruits/Watermelon, Veggies/Broccoli, Bread & Grains/Baguette, Dairy/CheeseWheel, Meats/Steak, Sweets & Fats/Donut), rostered in `levels.rs` (`LEVELS` / `LEVELS_2P` consts; chaos mode is a property of the tier). On every `start_game()` the selected scene is loaded fresh via `SceneLoader::load_from_file` (raw filesystem path — it does NOT go through `asset_base_path`, so `level_scene_path()` anchors it explicitly) and instantiated; missing/broken/empty scenes warn and fall back to the generated grid in `spawning.rs`, so the worst case is the classic layout, never a brickless game. Conventions inside the scenes:
 
 - A brick has `Dynamic(type: "BrickState", data: {"value": 40, "hits_left": 2, "drop": "wrecking"})` and a transform and static, colliding body. Use 1–9 hits and omit `drop` for a plain payout. The available candies are `multiball`, `wrecking` and `insiculous`. Entity names and positions can change independently of these values.
 - Open or save these scenes with Breakout's own editor (`cargo run --features editor`). Its Inspector displays the game component, and RON or the editor command API can edit the fields. A level loaded for editing stays in the Play snapshot. The match reloads the selected level and suppresses the open scene's authored brick colliders and sprites until the editor restores the snapshot.
@@ -57,7 +78,7 @@ This is a single-crate game (`insiculous_breakout`) built on the in-house `insic
 - The renderer multiplies `Transform2D.scale` by `RENDER_UNIT = 80.0` to get pixel size — that's why sprite scales are `size / 80.0` (`SheetSpec::scale()`, and the `(0.8, 0.4)` brick scales in the scene files).
 - Collider shapes use **absolute pixels** and IGNORE `Transform2D.scale` entirely. Sprites and colliders are sized through different paths, so they can silently diverge — the scene files keep `scale (0.8, 0.4) ↔ half_extents (32.0, 16.0)` in sync, and the generator writes both. `F1` in-game (or `C` in the editor) overlays collider outlines to check; `levels_tests.rs` asserts every shipped level's colliders match the brick dimensions.
 
-**Chaos modes** are bound to levels: CLASSIC=Normal, THE VAULT=Insane (global `speed_mult` grows `INSANE_SPEED_GAIN` per paddle hit), PINATA=Ridiculous (two-ball serves), THE GAUNTLET=Insiculous (both). `ctx.chaos_mode` is mirrored from the level pick so engine readers agree. `chaos_theme.rs` overrides only the Normal palette; `apply_backdrop_theme()` gives the backdrop the picked mode's colour at match start — the level pick is the only thing that changes the mode.
+**Chaos modes** are bound to pyramid tiers: L1 Fruits & L2 Veggies = Normal, L3 Bread & Grains = Insane (global `speed_mult` grows `INSANE_SPEED_GAIN` per paddle hit), L4 Dairy & L5 Meats = Ridiculous (two-ball serves), L6 Sweets & Fats = Insiculous (both). `ctx.chaos_mode` is mirrored from the tier pick so engine readers agree. `chaos_theme.rs` overrides only the Normal palette; `apply_backdrop_theme()` gives the backdrop the picked mode's colour at match start — the tier pick is the only thing that changes the mode.
 
 **Power-ups**: the insiculous trio — Multiball (+1 ball, cap `MAX_EXTRA_BALLS`), Wrecking (10s one-hit-kill, refresh-not-stack, Deion frozen), Insiculous (both). Dropped by bricks with a candy in `BrickState` as falling candies — sensors the size of the candy's drawn body — caught with either tong; a catch unwraps where the candy was. Drop-bricks pulse their emissive channel (`pulse_drop_bricks`); armor damage plays the foil frames — the two never fight.
 
@@ -93,12 +114,12 @@ unchanged. The site names it **The Food Pyramid** at `/games/food-pyramid/`, the
 with the former `beinsiculous.games.breakout.*` keys read at boot.
 
 - **Art enters only through the sync.** `assets/sprites/sync.list` pins the `deion_assets` commit
-  and lists the fifteen sources — the six bricks, the three candies, the two balls, both tongs, the
-  court tile and the court edge; `python3 deion_assets/scripts/sync_sprites.py .` copies each PNG and
+  for the bricks, candy, balls, grips, court and branding.
+  `python3 deion_assets/scripts/sync_sprites.py .` copies each PNG and
   its `.sheet.ron` sidecar in, and `--check` hashes the copies against the pinned blobs. Never
   hand-copy or hand-edit a file there — fix the master in `deion_assets` and re-sync. The working
   set's `scripts/check-sprite-sync.sh` runs that check over every game.
-- **The sheets block** in `src/constants.rs` names each sheet once as the engine's `SheetSpec`: its
+- **The sheets block** in `src/constants.rs` defines each reference sheet as the engine's `SheetSpec`: its
   path, its cell, and the opaque box of the reference frame, **measured** from the synced PNG
   (bottom-right one past the last opaque pixel). The tongs, the court and the edge are the bytes
   Tong measured.
@@ -159,10 +180,7 @@ with the former `beinsiculous.games.breakout.*` keys read at boot.
 - **Stock wall formatting.** `scripts/regenerate_levels.py` preserves authored positions and
   brick data while sharing each food prefab and its armored twin. The layout and collider tests
   hold the stock scenes to `constants.rs`.
-- **Next: the pyramid roster** (`breakout#3`) — the six-level pyramid climbed from the base, its
-  level-select screen, its gates and the unlock save, Jesse's tier ordering and the
-  both-or-either question for the finale. It is a batch of its own; today's four-level roster is
-  what ships.
+- **The pyramid roster** (landed 2026-12-25) — six single-food tiers climbed from the base (`Fruits` + `Veggies` → `Bread & Grains` → `Dairy` + `Meats` → `Sweets & Fats` via either Dairy or Meats), its four-row pyramid level-select screen, versioned unlock save (`beinsiculous.games.food-pyramid.progress`), tier-flavored candy callouts, and Dr. Maxwell's taunt cameo on clear (reusing the single `clear` music trigger).
 - **Style SSOT:** `deion_assets/DEION_STYLE.md` via the `deion_assets -> ../../deion_assets`
   symlink. AI art is quarantined (`ai_` prefix, `deion_assets/ai/` only). See §6 of
   `deion_assets/DEION_STYLE.md` for the policy on free and paid releases.
@@ -174,18 +192,20 @@ with the former `beinsiculous.games.breakout.*` keys read at boot.
 - Sheet clip names (`.sheet.ron` sidecars) are the stable API between art and code; `types.rs`
   spells each one once.
 
-## Music (Shelf Breaker, 2026-11)
+## Music (Twin Suns, 2026-12)
 
-The Food Pyramid plays the original *Shelf Breaker*: 32 bars in E minor, 140 BPM,
-4/4, with a climbing sixteenth-note hook, heavy bass, crunchy breaks, reduced middle
-and full reprise. `src/music.rs` routes game events over engine `GameMusic`; its
-existing lifecycle/order tests remain in `src/music_tests.rs`, with movement and
-harmony tests in `src/music_movement_tests.rs`.
+The Food Pyramid plays the 32-bar loopable arcade arrangement of **Twin Suns**:
+120 BPM, 4/4, E minor (`64.0`-second loop ending cleanly at tick `61440`), featuring
+`Intro Bell`, modal `GlockenBlocks`, `Shimmer Arp`, `-1189c` `Evil-303` `Drop Bass`,
++1-octave `Max Nasty` lead (`E4..C5`), and `maxwell` breakbeat drums. `src/music.rs`
+routes game events over engine `GameMusic`; existing lifecycle/order tests live in
+`src/music_tests.rs`, with movement and harmony tests in `src/music_movement_tests.rs`.
 
 - The score is `assets/ai/music/ai_food_pyramid.mid`; its sidecar is saved exclusively
-  through SongDocument. MIDI Evil sources, original patches, recipes and deterministic
-  regeneration are in `music-source/`. Pitched backing and cues share E/G/B/D; the
-  last real backing note ends at tick 61440. Background tracks are separate from cues.
+  through `SongDocument`. MIDI Evil sources, original patches, recipes and deterministic
+  regeneration are in `music-source/`. Backing uses E minor / C major natural
+  `[0, 2, 4, 7, 9, 11]`; all six cue tracks use `{D, E, G, A}` (`[2, 4, 7, 9]`) with
+  no semitone or tritone clashes. Background tracks are separate from cues.
 - Backing plays from init through menus, pause and game over. Game pause never pauses
   the conductor. All parts are unquantized for immediate feedback.
 
@@ -234,10 +254,10 @@ harmony tests in `src/music_movement_tests.rs`.
   slot and the `food-pyramid` game slot. The title's Settings row answers to this machine's
   devices only (`MenuInput::read_local_title_confirm`), never to a Party Room guest. `settings_tests.rs`
   holds it.
-- Website release bundles use game `/games/food-pyramid/v13/` and editor
-  `/playground/breakout/v9/`. The matching site content and bundles
-  are prepared in `insiculous_web`; its dev/main merges deploy staging/production.
-  Keep the current and previous versions on the site for deploy overlap and rollback; older releases live in Git history. The four-place checklists in
+- Build the playable game for `/games/food-pyramid/v16/`. The local editor
+  uses `/playground/breakout/v10/` for its changed asset set. Studio keeps
+  the published v9 editor and its original assets together until a separate
+  editor rollout. Keep the previous playable version for rollback. The checks in
   `src/web_entry.rs` must agree for every later release.
 - Dr. Maxwell's future clear cameo remains `breakout#3`'s and uses `clear`.
 

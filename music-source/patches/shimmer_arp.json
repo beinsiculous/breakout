@@ -1,0 +1,48 @@
+{
+  "name": "shimmer_arp",
+  "sample_rate": 32000,
+  "seed": 7203,
+  "gain": 0.18,
+  "duration_seconds": 1.2,
+  "pitch_tracking": true,
+  "envelope": {
+    "attack_seconds": 0.003,
+    "decay_seconds": 0.55,
+    "sustain_level": 0.08,
+    "release_seconds": 0.06
+  },
+  "oscillator_mode": "mix",
+  "oscillators": [
+    {
+      "waveform": "sine",
+      "start_frequency_hz": 440.0,
+      "end_frequency_hz": 440.0,
+      "amplitude": 0.8,
+      "detune_cents": 0.0
+    },
+    {
+      "waveform": "triangle",
+      "start_frequency_hz": 440.0,
+      "end_frequency_hz": 440.0,
+      "amplitude": 0.3,
+      "detune_cents": 0.0
+    }
+  ],
+  "filter": {
+    "mode": "low_pass",
+    "cutoff_hz": 11000.0,
+    "envelope_amount": 0.2,
+    "resonance": 0.04,
+    "stages": 2,
+    "key_tracking": true,
+    "key_tracking_ratio": 0.45
+  },
+  "delay": {
+    "time_seconds": 0.1875,
+    "feedback": 0.22,
+    "mix": 0.2,
+    "mode": "stereo_cross",
+    "right_time_ratio": 0.5,
+    "tail_seconds": 0.15
+  }
+}

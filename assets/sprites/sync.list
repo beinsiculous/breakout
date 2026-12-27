@@ -10,7 +10,7 @@
 # check_no_ai_assets.sh gate must still find them until Jesse's cleanup pass
 # turns them into hand-cleaned masters outside deion_assets/ai/.
 #
-# deion_assets 885d2dd20abcab3c762b81d0ccb473438291c5b7
+# deion_assets 4c43d1fd2b2d4648a401a4cff19bdfe93c6fcf24
 ai/sidescroller/dr_maxwell/ai_dr_maxwell.png
 ai/sidescroller/props/pyramid_watermelon/ai_pyramid_watermelon_64x32.png
 ai/sidescroller/props/pyramid_broccoli/ai_pyramid_broccoli_64x32.png

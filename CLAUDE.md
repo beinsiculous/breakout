@@ -17,21 +17,21 @@ The game depends on the `insiculous_2d` engine by relative path (`../../insiculo
 
 ## Local players
 
-The `grips.rs` catalog, preview and equipment changes match Tong byte for byte. Run the working
-set's `scripts/check-tong-jaw-sync.sh` after editing either copy. The Food
-Pyramid reads flattened sheets, turns the preview left and uses its own
-roster. `wardrobe.rs` changes each detached tong's texture. Keep its clip,
+`grips.rs` lists the tongs' looks. The preview turns them left. `wardrobe.rs` changes each detached tong's texture. Keep its clip,
 jaw collider, ball and current serve in place. `player_labels.rs` uses the
 space above and below the court for the matching identities.
 
-The title menu allows changes to both seats. Pause allows outfit changes for
-active local players. Run the engine wardrobe update before handling game
-input and keep the pause clock stopped while editing. Names come from
-`Wardrobe::label`, which hides them while a Party Room shares the screen.
-Keep seat numbers visible even when names are hidden. The editor uses a
-temporary roster. Browser profiles live in `beinsiculous.games.food-pyramid.players`
-and native profiles in `food-pyramid.players.json`. Scores and achievements
-stay in the existing device slots.
+The engine's creator (`players_menu::Wardrobe`, `with_codes`) asks for letters, a color, a look
+and gear before a profile's first match: `start_when_players_are_ready` stands between the menu and
+the match, and `update.begin` starts it once everybody is ready. Pause changes the looks of local
+players in the current mode, and a new code waits for the next match (`begin_match`). The engine
+filters out remote seats. Run the wardrobe update before handling game input and keep the pause
+clock stopped while editing. Call a player by `ctx.identities.label` and `.color`, never by a seat
+number. `Wardrobe::label` is the longer name beside it, hidden while a Party Room shares the
+screen. The editor uses a temporary roster. On the site players live on the site's profile, and
+those saved before that in `beinsiculous.games.food-pyramid.players` are only read. A native build keeps
+`food-pyramid.players.json`. `list_wardrobe` lists the same looks for the site's player page. Scores and
+achievements stay in the existing device slots.
 
 ## Architecture
 

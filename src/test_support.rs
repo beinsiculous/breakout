@@ -18,7 +18,7 @@ pub(crate) const FRAME: f32 = 1.0 / 60.0;
 
 /// The synced art's directory, anchored to the crate so the working directory never
 /// matters.
-fn asset_base() -> PathBuf {
+pub(crate) fn asset_base() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("assets")
 }
 

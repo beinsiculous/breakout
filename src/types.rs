@@ -414,7 +414,7 @@ impl Default for BreakoutGame {
             speed_mult: 1.0,
             combo: 0,
             debug_colliders: false,
-            pause: PauseMenu::with_settings(crate::menu::settings_descriptor()).with_players(),
+            pause: PauseMenu::with_settings(crate::menu::settings_descriptor()).with_profile(),
             wardrobe: None,
             settings_menu: SettingsMenu::new(crate::menu::settings_descriptor()),
             title_art: None,

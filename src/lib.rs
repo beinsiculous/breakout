@@ -104,6 +104,10 @@ impl Game for BreakoutGame {
         achievements::register_all(achievements);
     }
 
+    fn list_wardrobe(&self) -> engine_core::players_menu::WardrobeListing {
+        grips::listing()
+    }
+
     fn init(&mut self, ctx: &mut GameContext) {
         register_brick_components();
 
@@ -172,6 +176,8 @@ impl Game for BreakoutGame {
                 ctx.time_scale = self.pause.time_scale();
                 self.emit_collider_overlay(ctx);
             }
+            // The last press on the creator starts the match, whose pieces were hidden until now.
+            self.update_entity_visibility(ctx);
             self.draw_ui(ctx);
             return;
         }

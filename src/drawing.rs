@@ -154,14 +154,15 @@ impl BreakoutGame {
                 let players = ctx.players.for_match(self.mode == GameMode::SinglePlayer);
                 let key = |player, action| players.prompt_label(player, action);
                 let launch = |player| players.action_summary(player, GameAction::Action1).to_uppercase();
+                let [first, second] = [PlayerId::P1, PlayerId::P2].map(|player| ctx.identities.label(player));
                 let [p1_up, p2_up] = [PlayerId::P1, PlayerId::P2].map(|player| key(player, GameAction::MoveUp));
                 let [p1_down, p2_down] = [PlayerId::P1, PlayerId::P2].map(|player| key(player, GameAction::MoveDown));
                 let server = match (self.mode, self.serving_side) {
                     (GameMode::SinglePlayer, _) => {
                         format!("{} or {} to launch", launch(PlayerId::P1), key(PlayerId::P2, GameAction::Action1))
                     }
-                    (_, PaddleSide::Bottom) => format!("P1 SERVES - {} to launch", launch(PlayerId::P1)),
-                    (_, PaddleSide::Top) => format!("P2 SERVES - {} to launch", launch(PlayerId::P2)),
+                    (_, PaddleSide::Bottom) => format!("{first} SERVES - {} to launch", launch(PlayerId::P1)),
+                    (_, PaddleSide::Top) => format!("{second} SERVES - {} to launch", launch(PlayerId::P2)),
                 };
                 // The second line teaches the jaw: toward the field bites, away opens, and
                 // a bite timed as Deion lands is the chomp shot.
@@ -170,7 +171,7 @@ impl BreakoutGame {
                         "{p1_up}/{p2_up} bite - {p1_down}/{p2_down} open - RIGHT-CLICK bite - bite as it lands to smash"
                     ),
                     GameMode::TwoPlayerCoop => format!(
-                        "P1: {p1_up} bite, {p1_down} open, RIGHT-CLICK bite - P2: {p2_down} bite, {p2_up} open"
+                        "{first}: {p1_up} bite, {p1_down} open, RIGHT-CLICK bite - {second}: {p2_down} bite, {p2_up} open"
                     ),
                 };
                 // Between the wall and the bottom paddle: the food wall reaches 26 px above

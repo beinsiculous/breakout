@@ -253,7 +253,7 @@ routes game events over engine `GameMusic`; existing lifecycle/order tests live 
   slot and the `food-pyramid` game slot. The title's Settings row answers to this machine's
   devices only (`MenuInput::read_local_title_confirm`), never to a Party Room guest. `settings_tests.rs`
   holds it.
-- Build the playable game for `/games/food-pyramid/v16/`. The local editor
+- `dev` of the site serves `/games/food-pyramid/v16/`, from before the six tiers; the next game build is v17. Its page still describes v16, and the profile backup does not carry the `progress` save yet: both come with that build. The local editor
   uses `/playground/breakout/v10/` for its changed asset set. Studio keeps
   the published v9 editor and its original assets together until a separate
   editor rollout. Keep the previous playable version for rollback. The checks in

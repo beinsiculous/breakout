@@ -176,7 +176,6 @@ impl BreakoutGame {
         let ball = self.spawn_ball(ctx.world, "Deion", self.serve_position(ctx.world));
         self.ball = Some(ball);
 
-        self.apply_backdrop_theme(ctx.world);
         if let Some(paddle) = self.paddle {
             self.physics.set_kinematic_target(paddle, Vec2::new(0.0, PADDLE_Y), 0.0);
         }

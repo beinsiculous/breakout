@@ -35,31 +35,31 @@ stay in the existing device slots.
 
 ## Architecture
 
-This is a single-crate game (`insiculous_breakout`) built on the in-house `insiculous_2d` ECS engine. `BreakoutGame` (in `src/types.rs`) implements the engine's `Game` trait in `src/main.rs` — `init()` loads the sheets and builds the persistent scaffolding (the counter, the backdrop grid, the solo playfield), `update()` runs once per frame. With `--features editor` the identical game runs inside the engine's scene editor via `editor_integration::run_game_with_editor`, and at `/playground/food-pyramid/` in the browser (the same feature, built by the engine's `build_wasm.sh --kind editor` and served from the site); no game code changes between the modes.
+This is a single-crate game (`insiculous_breakout`) built on the in-house `insiculous_2d` ECS engine. `BreakoutGame` (in `src/types.rs`) implements the engine's `Game` trait in `src/main.rs` — `init()` loads the sheets and builds the persistent scaffolding (the counter, the solo playfield), `update()` runs once per frame. With `--features editor` the identical game runs inside the engine's scene editor via `editor_integration::run_game_with_editor`, and at `/playground/food-pyramid/` in the browser (the same feature, built by the engine's `build_wasm.sh --kind editor` and served from the site); no game code changes between the modes.
 
-**State machine drives everything.** `GameState` (types.rs) is matched at the top of `update()` in main.rs: the menu states (`TitleScreen`, `LevelSelect`, `Achievements`) dispatch to handlers in `menu.rs`; everything else (`Serving`, `Playing`, `GameOver`) falls through to `update_gameplay()` in `gameplay/mod.rs`, which orchestrates the per-frame steps implemented across `gameplay/{paddles,balls,bricks,flow}.rs`. Flow is Title → Level Select (picking a level also picks its chaos mode) → Serving ↔ Playing → GameOver. `update_entity_visibility()` (flow.rs) hides all gameplay sprites while a menu state is active — entities persist, only `Sprite.visible` flips; the counter and the grid over it stay up, as Tong's court does.
+**State machine drives everything.** `GameState` (types.rs) is matched at the top of `update()` in main.rs: the menu states (`TitleScreen`, `LevelSelect`, `Achievements`) dispatch to handlers in `menu.rs`; everything else (`Serving`, `Playing`, `GameOver`) falls through to `update_gameplay()` in `gameplay/mod.rs`, which orchestrates the per-frame steps implemented across `gameplay/{paddles,balls,bricks,flow}.rs`. Flow is Title → Level Select (picking a level also picks its chaos mode) → Serving ↔ Playing → GameOver. `update_entity_visibility()` (flow.rs) hides all gameplay sprites while a menu state is active — entities persist, only `Sprite.visible` flips; the counter stays up, as Tong's court does.
 
 **Module layout:**
 
 - `main.rs` — `Game` impl, `GameConfig` (800×600, 60 FPS, asset/save paths anchored via `game_root!()`), editor wiring
-- `constants.rs` — the sheets block (one `SheetSpec` per sheet), the `FOODS` table (`Food`, its sheet, its burst colour, its depth) and `food_for_row`, and ALL gameplay tuning (sizes derived from the measured art, speeds, brick grid, pickup timing, grid impulses, burst colours, the draw depths). Values tuned in the editor inspector must be copied back here to persist
+- `constants.rs` — the sheets block (one `SheetSpec` per sheet), the `FOODS` table (`Food`, its sheet, its burst colour, its depth) and `food_for_row`, and ALL gameplay tuning (sizes derived from the measured art, speeds, brick grid, pickup timing, burst colours, the draw depths). Values tuned in the editor inspector must be copied back here to persist
 - `types.rs` — `BreakoutGame` state, `Sheets`, `GameState`, `GameMode` (SinglePlayer / TwoPlayerCoop), `PaddleSide`, `Facing` and `tong_state`, `Jaw` and each tong's `TongControl`, the clip names (the contract with the sidecars), `BrickState`, `PickupKind`
 - `jaw.rs` — Tong's measured jaw (the shared block, byte-identical with `games/pong/src/jaw.rs`) and the quarter turn that makes it a paddle body's collider, field-side arm only
-- `spawning.rs` — the clip machines (the tong's ten states, ball, candy, one-shot), paddle bodies (kinematic, born wearing the closed capsule) and the tongs drawn on them, walls and their edge strips, loss sensors, the counter, the backdrop, ball (dynamic, CCD, restitution 1.0), one-shot effects, generated fallback brick grids, `rebuild_playfield()`
+- `spawning.rs` — the clip machines (the tong's ten states, ball, candy, one-shot), paddle bodies (kinematic, born wearing the closed capsule) and the tongs drawn on them, walls and their edge strips, loss sensors, the counter, ball (dynamic, CCD, restitution 1.0), one-shot effects, generated fallback brick grids, `rebuild_playfield()`
 - `levels.rs` — six-tier pyramid rosters (`LEVELS` / `LEVELS_2P`), scene loading and legacy brick conversion
 - `progress.rs` — pyramid gate rules (L1+L2 → L3 → L4/L5 → L6 via either L4 or L5) and versioned save/merge persistence (`saves/food-pyramid_progress.json` natively, `beinsiculous.games.food-pyramid.progress` on the web, in-memory in editor/tests)
 - `pyramid_select.rs` — the 1992-USDA-style four-row pyramid level select (layout, 2D navigation, hit-testing, rendering, screen-reader selection)
 - `cameo.rs` — Dr. Maxwell's synced `taunt`→`idle` victory cameo, tier taunt lines, and unlock banners (reusing the single `clear` music trigger)
-- `gameplay/` — `mod.rs` (frame orchestration + pause gate + the F1 collider overlay), `paddles.rs` (input, the jaw's asks and machine, the body dressed in the drawn pose, offset-based bounce aim and the chomp, the tongs' placement and facing), `balls.rs` (serve glue, launch, velocity maintenance, loss, the splash and the scowl), `bricks.rs` (hit resolution + `brick_bounce_velocity`, the foil tearing), `flow.rs` (state transitions, win detection, visibility, the backdrop's theme, the one-shots' drain)
+- `gameplay/` — `mod.rs` (frame orchestration + pause gate + the F1 collider overlay), `paddles.rs` (input, the jaw's asks and machine, the body dressed in the drawn pose, offset-based bounce aim and the chomp, the tongs' placement and facing), `balls.rs` (serve glue, launch, velocity maintenance, loss, the splash and the scowl), `bricks.rs` (hit resolution + `brick_bounce_velocity`, the foil tearing), `flow.rs` (state transitions, win detection, visibility, the one-shots' drain)
 - `power_ups.rs` — what candies DO (multiball / wrecking / insiculous), the collect one-shot, the wrecking sheet swap; tracking mechanics come from the engine's `Pickups<K>` / `EffectTimer`
 - `menu.rs` — menu input handlers + `start_game()` (the match-start reset, which also re-aims the song)
-- `music.rs` — Twin Suns: the seven bindings, the moments that trigger them, the game's counts and the beat pulse, over the engine's `GameMusic` (§ Music below)
+- `music.rs` — Twin Suns: the seven bindings, the moments that trigger them, and the game's counts, over the engine's `GameMusic` (§ Music below)
 - `drawing.rs` — all UI (MenuPanel menus, HUD, game-over panel, pause overlay)
-- `effects.rs` — particle burst configs; `chaos_theme.rs` — the Normal-mode palette over the engine's `ChaosTheme` (the grid colour, and the menu panels' background and border)
+- `effects.rs` — particle burst configs; `chaos_theme.rs` — the Normal-mode palette over the engine's `ChaosTheme` (the menu panels' background and border)
 - `scripts/regenerate_levels.py` — the stock scene normalizer. `--check` verifies the shared prefab format
 - `achievements.rs` — definitions, registration (through `register_achievements()`, which the engine calls before the window opens; `cargo run -- --achievements-manifest <path>` exports the list), win-unlock logic
 
-**The game steps physics itself.** `BreakoutGame` owns a `PhysicsSystem` (`PhysicsConfig::top_down()`, no gravity) and calls `self.physics.update(&mut ctx.world, ctx.delta_time)` inside `update_gameplay()`. Collision events are drained ONCE per frame via `take_collision_events()` into an owned `Vec<CollisionData>`, and every consumer (paddle hits, brick hits, pickup catches, missed pickups, ball loss) reads that shared slice — a second take in the same frame would return empty. The pause gate sits above the physics step: while `PauseMenu` is active the frame ends early (no physics, no input; `ctx.time_scale` freezes the engine's backdrop grid and particles, and only the F1 overlay is still drawn by the game).
+**The game steps physics itself.** `BreakoutGame` owns a `PhysicsSystem` (`PhysicsConfig::top_down()`, no gravity) and calls `self.physics.update(&mut ctx.world, ctx.delta_time)` inside `update_gameplay()`. Collision events are drained ONCE per frame via `take_collision_events()` into an owned `Vec<CollisionData>`, and every consumer (paddle hits, brick hits, pickup catches, missed pickups, ball loss) reads that shared slice — a second take in the same frame would return empty. The pause gate sits above the physics step: while `PauseMenu` is active the frame ends early (no physics, no input; `ctx.time_scale` freezes the engine's particles, and only the F1 overlay is still drawn by the game).
 
 **THE footgun — destroy-on-contact cancels rapier's impulse.** Bricks are static bodies destroyed the frame a ball contact starts. Destroying the body cancels rapier's contact impulse, so on corner hits or in the gap between two bricks (horizontal contact normal) nothing pushes the ball back — it would plough straight through the grid. The fix is `brick_bounce_velocity()` in `gameplay/bricks.rs`: the game supplies the reflection itself, pushing the ball's velocity away from the destroyed brick on the dominant contact axis (normalized by brick half-extents; ties go vertical). It is direction-agnostic (handles balls arriving downward off the top paddle) and idempotent (if rapier already reflected, it changes nothing). Armored bricks that merely take damage SURVIVE the contact, so rapier's natural reflection lands and no correction is applied. Regression tests for this live in `gameplay_tests.rs` and in the engine at `crates/physics/tests/ball_brick_bounce.rs`.
 
@@ -78,19 +78,19 @@ This is a single-crate game (`insiculous_breakout`) built on the in-house `insic
 - The renderer multiplies `Transform2D.scale` by `RENDER_UNIT = 80.0` to get pixel size — that's why sprite scales are `size / 80.0` (`SheetSpec::scale()`, and the `(0.8, 0.4)` brick scales in the scene files).
 - Collider shapes use **absolute pixels** and IGNORE `Transform2D.scale` entirely. Sprites and colliders are sized through different paths, so they can silently diverge — the scene files keep `scale (0.8, 0.4) ↔ half_extents (32.0, 16.0)` in sync, and the generator writes both. `F1` in-game (or `C` in the editor) overlays collider outlines to check; `levels_tests.rs` asserts every shipped level's colliders match the brick dimensions.
 
-**Chaos modes** are bound to pyramid tiers: L1 Fruits & L2 Veggies = Normal, L3 Bread & Grains = Insane (global `speed_mult` grows `INSANE_SPEED_GAIN` per paddle hit), L4 Dairy & L5 Meats = Ridiculous (two-ball serves), L6 Sweets & Fats = Insiculous (both). `ctx.chaos_mode` is mirrored from the tier pick so engine readers agree. `chaos_theme.rs` overrides only the Normal palette; `apply_backdrop_theme()` gives the backdrop the picked mode's colour at match start — the tier pick is the only thing that changes the mode.
+**Chaos modes** are bound to pyramid tiers: L1 Fruits & L2 Veggies = Normal, L3 Bread & Grains = Insane (global `speed_mult` grows `INSANE_SPEED_GAIN` per paddle hit), L4 Dairy & L5 Meats = Ridiculous (two-ball serves), L6 Sweets & Fats = Insiculous (both). `ctx.chaos_mode` is mirrored from the tier pick so engine readers agree. `chaos_theme.rs` overrides only the Normal palette. The tier pick is the only thing that changes the mode.
 
 **Power-ups**: the insiculous trio — Multiball (+1 ball, cap `MAX_EXTRA_BALLS`), Wrecking (10s one-hit-kill, refresh-not-stack, Deion frozen), Insiculous (both). Dropped by bricks with a candy in `BrickState` as falling candies — sensors the size of the candy's drawn body — caught with either tong; a catch unwraps where the candy was. Drop-bricks pulse their emissive channel (`pulse_drop_bricks`); armor damage plays the foil frames — the two never fight.
 
 **Where the tests live** (all headless, `cargo test`):
-- `src/flow_tests.rs` — the match through the engine's `GameHarness` over the synced art: the tong on its unturned paddle and its facing, a fresh serve drawn on the serving paddle, the scowl only for the last ball, the splash from the sheet the ball wore, restart and quit leaving nothing, the wrecking sheet swap, the collect where the candy was (two kinds in one frame included), the backdrop's colour, every level's bricks on the loaded sheets, drawn at their cell over a collider of the same size (the prefab's scale, which no override restates)
+- `src/flow_tests.rs` — the match through the engine's `GameHarness` over the synced art: the tong on its unturned paddle and its facing, a fresh serve drawn on the serving paddle, the scowl only for the last ball, the splash from the sheet the ball wore, restart and quit leaving nothing, the wrecking sheet swap, the collect where the candy was (two kinds in one frame included), every level's bricks on the loaded sheets, drawn at their cell over a collider of the same size (the prefab's scale, which no override restates)
 - `src/gameplay_tests.rs` — bounce math, `brick_bounce_velocity` corner/gap cases, armored-brick physics integration, candy catch and miss, min-vertical enforcement, serve sides, refresh-rate-independent paddle travel and external-move reconciliation
 - `src/levels_tests.rs` — every shipped scene parses, bricks valid, fits the playfield, every collider is the cell, row N is row N's food, each scene's brick count, armor and drops, armor autoplays foil, one depth per food sheet
 - `src/jaw_tests.rs` — the jaw through the harness: the body wears the drawn frame through a whole bite and opening, a press's own frame is no chomp, a chomp's aim and speed and what ends it, a pull-back made mid-bite, a held ball counts one hit, no hit while serving, a beaten ball falls through the trailing arm, the scowl on a shut body, the launch's wind-up (both serve sides, Ridiculous's second ball — from a paddle the mouse just moved, mid-scowl) and the held bite after it, Player 2's chomp, the keys, P2's field, the right button, the multiball ball spawned clear, Deion's circle and splash
 - `src/jaw.rs` — every tong clip's pose table against the synced sidecars, the closed pose is `capsule_x(78, 11)`, each split pose is Tong's field-side arm and pad turned point by point, nothing trails, the facing's lean, the open reach and the mouth under Deion
 - `src/constants.rs` — every sheet read back against its synced sidecar (grids, clip names, one-shots play once), the specs and the derived numbers, Deion at the meatball's size, the channel over the wall, the chomp's spray unlike the grips, the depth ladder
 - `src/spawning.rs` — grid geometry, payouts, co-op playfield swap, no tong or strip outliving a rebuild, the counter
-- `src/music_tests.rs` and `src/music_movement_tests.rs` — the song through the harness on its virtual clock: the sidecar's seven bindings and modes, the bass line tiling the loop, the song after `init`, each moment's trigger and source (a destroyed brick on the game's, a foil brick's and a paddle's on their own, ended with them), the frame's order (paddle before brick, bricks in reverse spawn order, the last brick before the clear), the stinger's notes held and released, the pause jam, the pulse, a match start's identity rule, a missing bank
+- `src/music_tests.rs` and `src/music_movement_tests.rs` — the song through the harness on its virtual clock: the sidecar's seven bindings and modes, the bass line tiling the loop, the song after `init`, each moment's trigger and source (a destroyed brick on the game's, a foil brick's and a paddle's on their own, ended with them), the frame's order (paddle before brick, bricks in reverse spawn order, the last brick before the clear), the stinger's notes held and released, the pause jam, a match start's identity rule, a missing bank
 - `src/title_screen_tests.rs` — the synced title art and the menu fit the window with the menu under the art's content; the art draws on the title screen only, and again on returning to it
 - `src/achievements.rs`, `src/power_ups.rs`, `src/gameplay/paddles.rs` (the machine moves only from rest, a facing waits out a scowl, the dead zone and the field side)
 
@@ -98,7 +98,7 @@ This is a single-crate game (`insiculous_breakout`) built on the in-house `insic
 
 **Paths:** assets and saves resolve through `engine_core::game_root!()` (exe directory if it contains `assets/`, else `CARGO_MANIFEST_DIR`), so `cargo run` works from any cwd. Achievements persist to `saves/breakout_achievements.json`, input bindings to `saves/input_settings.json`.
 
-**Editor naming:** spawned entities that appear in the hierarchy get `Name` components — "Paddle P1" (the body) and "Tong P1" (its art), "Deion", "Deion (extra)", "Candy (Wrecking Ball)", "Splash", "Court", "Wall left 0", "Grid Backdrop"; the stock fixture's `brick_r{row}_c{col}` labels identify grid cells in its layout tests.
+**Editor naming:** spawned entities that appear in the hierarchy get `Name` components — "Paddle P1" (the body) and "Tong P1" (its art), "Deion", "Deion (extra)", "Candy (Wrecking Ball)", "Splash", "Court", "Wall left 0"; the stock fixture's `brick_r{row}_c{col}` labels identify grid cells in its layout tests.
 
 ## The Food Pyramid (landed 2026-09-25)
 
@@ -167,7 +167,7 @@ with the former `beinsiculous.games.breakout.*` keys read at boot.
 - **The chomp shot.** A contact while the tong is drawing a `closing` frame — the same frame the
   collider wore, never the machine's state — narrows the aim to ±30° and holds that ball at
   ×1.15 speed until its next plain paddle hit, its loss, or the match's end. It sprays the pale rim of
-  Deion's water, unlike either grip or a lost ball's splash, and ripples the grid half again as hard.
+  Deion's water, unlike either grip or a lost ball's splash.
 - **One depth per sheet, never per entity.** The batcher draws a texture's batch whole, ordered by
   its lowest depth, and the sprite pipeline writes depth for transparent texels too — so a sheet with
   entities under and over another sheet's depth would punch holes in it. The ladder in
@@ -176,7 +176,7 @@ with the former `beinsiculous.games.breakout.*` keys read at boot.
   discards transparent texels is `insiculous_2d#154`.
 - **1×, pixel-snapped** (`GameConfig::with_pixel_snap(true)`): one art pixel per window pixel at
   `RENDER_UNIT = 80`, nearest filtering, no faked scale. Every art sprite is drawn white with
-  emissive 0; the chaos themes colour only the backdrop grid, the particles and the menus.
+  emissive 0; the chaos themes colour only the particles and the menus.
 - **Stock wall formatting.** `scripts/regenerate_levels.py` preserves authored positions and
   brick data while sharing each food prefab and its armored twin. The layout and collider tests
   hold the stock scenes to `constants.rs`.
@@ -241,10 +241,9 @@ routes game events over engine `GameMusic`; existing lifecycle/order tests live 
   paddle sources; surviving foil notes likewise end when their brick disappears.
 - Match restart requests a missing song, seeks this game's song to its top, and leaves
   an editor-selected different song alone. Pause navigation jams once per navigation
-  input, never on open or from pointer selection. Beat/bar grid pulses retain their
-  existing match-only behavior. Missing-bank failures remain logged and counted.
-- Telemetry includes bricks, armor_hits, paddle_hits, losses, clears, moves, jam_units,
-  pulsed and refused (`?telemetry=1` / `FOOD_PYRAMID_TELEMETRY=1`).
+  input, never on open or from pointer selection. Missing-bank failures remain logged and counted.
+- Telemetry includes bricks, armor_hits, paddle_hits, losses, clears, moves, jam_units
+  and refused (`?telemetry=1` / `FOOD_PYRAMID_TELEMETRY=1`).
 - `assets/soundfonts/ai_food_pyramid.sf2` contains only original finite MIDI Evil
   samples. Five triggered slots, one layer per key, below 4 MiB. The prepare script
   stages the shared engine build pipeline; it has no downloaded bank fallback.

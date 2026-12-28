@@ -2,7 +2,7 @@
 
 Breakout in the Deion world, built on the [insiculous_2d](../../insiculous_2d)
 engine: Tong's tong as the paddle, Deion the water ball as the ball, a wall of
-six food tiers on a kitchen counter, a deforming grid over it, scene-authored
+six food tiers on a kitchen counter, scene-authored
 levels, candy power-ups, achievements, 2-player co-op, and the engine's
 signature chaos modes.
 
@@ -124,7 +124,7 @@ src/
 ├── constants.rs      # The sheets, the six foods, all tuning values, draw depths
 ├── types.rs          # BreakoutGame state, Sheets, GameState, Facing, clip names, BrickState
 ├── spawning.rs       # Entity creation (paddles and tongs, ball, walls and strips,
-│                     #   counter, backdrop, one-shots, fallback grid)
+│                     #   counter, one-shots, fallback grid)
 ├── levels.rs         # Level rosters, scene loading, legacy brick conversion
 ├── gameplay/         # Match loop: mod (orchestration+pause), paddles, balls,
 │                     #   bricks (brick_bounce_velocity), flow

@@ -20,7 +20,7 @@ use crate::constants::*;
 use crate::effects;
 use crate::jaw::{drawn_pose, tong_body_collider, JawPose, JAW_AXIS_DEAD_ZONE};
 use crate::types::*;
-use super::{entity_position, entity_x, ripple_grid};
+use super::{entity_position, entity_x};
 
 /// Direction a ball leaves the bottom paddle, from where it struck.
 ///
@@ -376,13 +376,8 @@ impl BreakoutGame {
                 let dir = paddle_bounce_direction_for(aim, side);
                 self.physics.set_velocity(ball, dir * self.ball_target_speed(ball), 0.0);
 
-                let (burst_color, strength, radius) = if chomp {
-                    (CHOMP_BURST_COLOR, GRID_IMPULSE_CHOMP_STRENGTH, GRID_IMPULSE_CHOMP_RADIUS)
-                } else {
-                    (color, GRID_IMPULSE_PADDLE_HIT_STRENGTH, GRID_IMPULSE_PADDLE_HIT_RADIUS)
-                };
+                let burst_color = if chomp { CHOMP_BURST_COLOR } else { color };
                 ctx.particles.spawn_burst(pos, &effects::paddle_hit_burst(burst_color, &theme, self.sheets.white));
-                ripple_grid(ctx.world, pos, strength, radius);
                 self.music.paddle(ctx, paddle);
                 let player = match side {
                     PaddleSide::Bottom => PlayerId::P1,

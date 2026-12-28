@@ -1,8 +1,7 @@
 //! Visual effect presets — particle configs.
 //!
 //! Centralizes the look of each event (brick destroyed, armor hit, paddle
-//! hit, ball lost) so tuning happens in one place. The backdrop grid is the
-//! engine's; gameplay only ripples it.
+//! hit, ball lost) so tuning happens in one place.
 
 use engine_core::prelude::*;
 

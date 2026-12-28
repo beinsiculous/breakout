@@ -1,9 +1,7 @@
 //! Match state transitions, win detection, and entity visibility.
 
 use engine_core::prelude::*;
-use crate::chaos_theme::theme_for;
 use crate::constants::STARTING_LIVES;
-use crate::spawning::backdrop_color;
 use crate::types::*;
 
 /// High-score board a session records into (see docs/WEB_SAVES.md: mode
@@ -145,7 +143,6 @@ impl BreakoutGame {
         let entities = world.entities();
         let live = |handle: Option<EntityId>| handle.filter(|entity| entities.contains(entity));
         self.court = live(self.initial_playfield.court);
-        self.backdrop = live(self.initial_playfield.backdrop);
         self.paddle = live(self.initial_playfield.paddle);
         self.paddle_top = live(self.initial_playfield.paddle_top);
         self.tong = live(self.initial_playfield.tong);
@@ -182,18 +179,6 @@ impl BreakoutGame {
         }
     }
 
-    /// Give the backdrop grid the chosen chaos mode's colour. The level pick is the only
-    /// thing that changes the mode, and it happens after `init()` spawned the backdrop,
-    /// so the colour it was born with is the boot mode's.
-    pub(crate) fn apply_backdrop_theme(&self, world: &mut World) {
-        let color = backdrop_color(&theme_for(self.chaos_mode));
-        if let Some(backdrop) = self.backdrop {
-            if let Some(grid) = world.get_mut::<GridBackdrop>(backdrop) {
-                grid.color = color;
-            }
-        }
-    }
-
     /// Drop every detached one-shot. An id the world has already dropped — a splash
     /// whose `hurt` ran out — is skipped: the id is generational, so a stale entry can
     /// never remove anything else.
@@ -203,8 +188,8 @@ impl BreakoutGame {
         }
     }
 
-    /// Gameplay sprites only render during a match — the menus get the bare counter
-    /// and the grid over it, which stay up the way Tong's court does.
+    /// Gameplay sprites only render during a match — the menus get the bare counter,
+    /// which stays up the way Tong's court does.
     pub(crate) fn update_entity_visibility(&self, ctx: &mut GameContext) {
         let visible = !matches!(
             self.state,

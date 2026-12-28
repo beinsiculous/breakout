@@ -5,9 +5,7 @@
 use engine_core::prelude::*;
 use engine_core::test_support::InputEvent;
 
-use crate::chaos_theme::theme_for;
 use crate::constants::*;
-use crate::spawning::backdrop_color;
 use crate::test_support::*;
 use crate::types::*;
 
@@ -198,18 +196,6 @@ fn a_caught_candy_unwraps_where_it_was_caught_not_where_the_paddle_is() {
     assert!((position.y - falling_at.y).abs() <= PICKUP_FALL_SPEED * FRAME + 0.01, "where it was falling");
     assert_eq!(state_of(harness.world(), collects[0]), CANDY_COLLECT);
     assert_eq!(harness.world().get::<Sprite>(collects[0]).expect("sprite").depth, CANDY_MULTIBALL_DEPTH);
-}
-
-#[test]
-fn starting_a_match_gives_the_backdrop_the_chosen_modes_colour() {
-    let mut harness = title_harness();
-    let backdrop = harness.game().backdrop.expect("init spawns the backdrop");
-    let born_with = harness.world().get::<GridBackdrop>(backdrop).expect("grid").color;
-
-    start_match(&mut harness, GameMode::SinglePlayer, crate::levels::TIER_BREAD_GRAINS);
-    let grid = harness.world().get::<GridBackdrop>(backdrop).expect("grid");
-    assert_eq!(grid.color, backdrop_color(&theme_for(ChaosMode::Insane)), "Bread & Grains lattice");
-    assert_ne!(grid.color, born_with, "and not the boot mode's colour");
 }
 
 #[test]

@@ -270,22 +270,6 @@ pub(crate) const RAIL_HEIGHT: f32 = 16.0;
 /// inside the rail, with the same two pixels of clearance at either end.
 pub(crate) const SPLASH_EDGE_INSET: f32 = RAIL_HEIGHT + BALL_RADIUS + 2.0;
 
-// Radial impulses rippled into the backdrop grid, one strength and radius per event
-// that disturbs it.
-pub(crate) const GRID_IMPULSE_PADDLE_HIT_STRENGTH: f32 = 200.0;
-pub(crate) const GRID_IMPULSE_PADDLE_HIT_RADIUS: f32 = 70.0;
-/// A chomp ripples the grid half again as hard and as wide as a plain paddle hit.
-pub(crate) const GRID_IMPULSE_CHOMP_STRENGTH: f32 = GRID_IMPULSE_PADDLE_HIT_STRENGTH * 1.5;
-pub(crate) const GRID_IMPULSE_CHOMP_RADIUS: f32 = GRID_IMPULSE_PADDLE_HIT_RADIUS * 1.5;
-pub(crate) const GRID_IMPULSE_BRICK_DESTROY_STRENGTH: f32 = 260.0;
-pub(crate) const GRID_IMPULSE_BRICK_DESTROY_RADIUS: f32 = 90.0;
-pub(crate) const GRID_IMPULSE_BALL_LOST_STRENGTH: f32 = 700.0;
-pub(crate) const GRID_IMPULSE_BALL_LOST_RADIUS: f32 = 160.0;
-
-/// The backdrop grid's alpha, well under the preset's resting value: the lattice
-/// reads over the counter art without veiling it.
-pub(crate) const BACKDROP_ALPHA: f32 = 0.25;
-
 /// Collider outlines for the F1 overlay: bright magenta at a high emissive so they
 /// bloom over the art.
 pub(crate) const DEBUG_COLLIDER_COLOR: Vec4 = Vec4::new(1.0, 0.2, 1.0, 0.9);

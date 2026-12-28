@@ -7,9 +7,6 @@
 
 use engine_core::prelude::*;
 
-use crate::constants::{GRID_IMPULSE_PADDLE_HIT_RADIUS, GRID_IMPULSE_PADDLE_HIT_STRENGTH};
-use crate::gameplay::ripple_grid;
-
 /// The song under the asset base: an agent's first cut, under `ai/music` until a person's
 /// pass promotes it.
 pub(crate) const SONG_PATH: &str = "ai/music/ai_food_pyramid.mid";
@@ -21,14 +18,11 @@ pub(crate) const LOSS_BINDING: &str = "loss";
 pub(crate) const CLEAR_BINDING: &str = "clear";
 pub(crate) const MOVE_BINDING: &str = "move";
 pub(crate) const MENU_BINDING: &str = "menu";
-/// A beat that is not a bar line ripples under the tongs at this share of a paddle hit;
-/// zero pulses on the bars only.
-pub(crate) const BEAT_PULSE_FRACTION: f32 = 0.25;
 /// The pause menu's footer: the engine's, plus that a move plays.
 pub(crate) const PAUSE_HINT: &str = "Esc resumes · Enter/Space/click selects · move to jam";
 
 /// What the game itself sent, beside the conductor's counters: what a listener's ear is
-/// checked against. The jam and the pulse are counted by `GameMusic`.
+/// checked against. The jam is counted by `GameMusic`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(crate) struct MusicCounts {
     pub(crate) bricks: u64,
@@ -134,29 +128,15 @@ impl Music {
         }
     }
 
-    /// A running gameplay frame: on a bar line the paddle-hit ripple under each live tong,
-    /// on another beat a share of it. Never under the pause menu, whose frozen grid discards
-    /// what it is given.
-    pub(crate) fn pulse(&mut self, ctx: &mut GameContext, paddles: [Option<Vec2>; 2]) {
-        let strength = match self.game.beat_pulse(ctx) {
-            Some(BeatPulse::Bar) => GRID_IMPULSE_PADDLE_HIT_STRENGTH,
-            Some(BeatPulse::Beat) => GRID_IMPULSE_PADDLE_HIT_STRENGTH * BEAT_PULSE_FRACTION,
-            None => return,
-        };
-        for paddle in paddles.into_iter().flatten() {
-            ripple_grid(ctx.world, paddle, strength, GRID_IMPULSE_PADDLE_HIT_RADIUS);
-        }
-    }
-
     /// Every frame, whatever the state: the engine's frame ring, telemetry and refusal
     /// lines, the telemetry ending in the game's counts.
     pub(crate) fn update(&mut self, ctx: &mut GameContext) {
         #[cfg(test)]
         self.triggered.clear();
-        let (counts, jam_units, pulsed) = (self.counts, self.game.jam_units(), self.game.pulsed());
+        let (counts, jam_units) = (self.counts, self.game.jam_units());
         self.game.update(ctx, || {
             format!(
-                "bricks={} armor_hits={} paddle_hits={} losses={} clears={} moves={} jam_units={jam_units} pulsed={pulsed}",
+                "bricks={} armor_hits={} paddle_hits={} losses={} clears={} moves={} jam_units={jam_units}",
                 counts.bricks, counts.armor_hits, counts.paddle_hits, counts.losses, counts.clears, counts.moves
             )
         });

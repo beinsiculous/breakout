@@ -1,7 +1,10 @@
 //! The rotated grip is a separate sprite. A costume change must leave
 //! its paddle, the serving ball and all candy timers intact.
 use super::*;
-use engine_core::test_support::{DrawCommand, GameHarness};
+use engine_core::{
+    players::{Outfit, Seat},
+    test_support::{zap_and_boo, DrawCommand, GameHarness, SavedPlayers},
+};
 use KeyCode::*;
 type Match = GameHarness<BreakoutGame>;
 
@@ -11,32 +14,14 @@ fn tong(run: &Match, side: PaddleSide) -> EntityId {
 fn texture(run: &Match, actor: EntityId) -> u32 {
     run.world().get::<Sprite>(actor).unwrap().texture_handle
 }
-fn change(run: &mut Match, side: PaddleSide, direction: KeyCode, apply: bool) {
-    let coop = run.game().mode == GameMode::TwoPlayerCoop;
-    run.tap(Escape);
-    run.tap(ArrowDown);
-    run.tap(Enter);
+/// From a match, pause and give a tong a bow.
+fn change(run: &mut Match, side: PaddleSide, bow: &str) {
+    for key in [Escape, ArrowDown, Enter] {
+        run.tap(key);
+    }
     assert!(run.game().wardrobe.as_ref().unwrap().is_open());
-    if coop {
-        if side == PaddleSide::Top {
-            run.tap(ArrowRight);
-        }
-        run.tap(ArrowDown);
-    }
-    run.tap(ArrowDown);
-    run.tap(direction);
-    if apply {
-        for _ in 0..3 + usize::from(coop) {
-            run.tap(ArrowUp);
-        }
-        run.tap(Enter);
-        if run.game().wardrobe.as_ref().unwrap().is_open() {
-            run.tap(Enter);
-        }
-    } else {
-        run.tap(Escape);
-    }
-    assert!(!run.game().wardrobe.as_ref().unwrap().is_open());
+    let seat = (run.game().mode == GameMode::TwoPlayerCoop).then_some([Seat::One, Seat::Two][side.index()]);
+    run.dress_on_player_screen(seat, &[["Gear", bow]]);
     assert!(run.game().pause.is_active());
 }
 
@@ -62,9 +47,9 @@ fn both_grips_survive_a_real_power_up_and_their_separate_playfield_rebuilds() {
     assert_eq!(ice, run.game().sheets.ball_ice.texture.id);
     launch(&mut run);
     let mut dressed = [0; 2];
-    for (side, key) in [
-        (PaddleSide::Bottom, ArrowRight),
-        (PaddleSide::Top, ArrowLeft),
+    for (side, bow) in [
+        (PaddleSide::Bottom, "Mustard bow"),
+        (PaddleSide::Top, "Berry bow"),
     ] {
         let hand = tong(&run, side);
         let body = paddle_of(&run, side);
@@ -102,7 +87,7 @@ fn both_grips_survive_a_real_power_up_and_their_separate_playfield_rebuilds() {
         };
         let before = state(&run);
         assert!(before.2 .0.as_deref().unwrap().starts_with(TONG_OPENING));
-        change(&mut run, side, key, true);
+        change(&mut run, side, bow);
         assert_eq!(state(&run), before);
         let tied = texture(&run, hand);
         assert_ne!(tied, fresh);
@@ -115,9 +100,6 @@ fn both_grips_survive_a_real_power_up_and_their_separate_playfield_rebuilds() {
     assert!(run.game().tong_top.is_none());
     let lower = tong(&run, PaddleSide::Bottom);
     assert_eq!(texture(&run, lower), dressed[0]);
-    change(&mut run, PaddleSide::Bottom, ArrowLeft, false);
-    assert_eq!(texture(&run, lower), dressed[0]);
-    run.tap(Escape);
     start_match(&mut run, GameMode::TwoPlayerCoop, 0);
     run.step(FRAME, &[]);
     assert_ne!(tong(&run, PaddleSide::Bottom), lower);
@@ -125,7 +107,7 @@ fn both_grips_survive_a_real_power_up_and_their_separate_playfield_rebuilds() {
         [PaddleSide::Bottom, PaddleSide::Top].map(|side| texture(&run, tong(&run, side))),
         dressed
     );
-    change(&mut run, PaddleSide::Bottom, ArrowLeft, true);
+    change(&mut run, PaddleSide::Bottom, "None");
     assert_eq!(texture(&run, tong(&run, PaddleSide::Bottom)), fresh);
     assert_eq!(texture(&run, tong(&run, PaddleSide::Top)), dressed[1]);
 }
@@ -149,7 +131,7 @@ fn a_top_loss_keeps_the_scowl_and_the_glued_serve_while_dressing() {
     let fresh = run.game().ball.unwrap();
     let position = position_of(run.world(), fresh);
     let lives = run.game().lives;
-    change(&mut run, PaddleSide::Top, ArrowRight, true);
+    change(&mut run, PaddleSide::Top, "Mustard bow");
     assert_ne!(texture(&run, hand), before);
     assert_eq!(state_of(run.world(), hand), scowl);
     assert_eq!(run.game().serving_side, PaddleSide::Top);
@@ -203,7 +185,7 @@ fn serving_hints_and_combo_fit_above_the_lower_players_name() {
 #[test]
 fn the_first_match_uses_distinct_guest_grips_or_their_saved_bows() {
     use crate::constants::{CANDY_BERRY, ICE_MUSTARD, TONG_LEFT, TONG_RIGHT};
-    use engine_core::players::{Outfit, Roster, Seat};
+    use engine_core::players::Roster;
     for saved in [false, true] {
         let mut run = title_harness();
         let expected = if saved {
@@ -262,4 +244,73 @@ fn the_body_of_either_loss_splash_clears_the_score_rail() {
         let center = position_of(world, splashes[0]).y * direction;
         assert_eq!(WIN_H * 0.5 - RAIL_HEIGHT - center - BALL_RADIUS, 2.);
     }
+}
+
+fn with_players(run: &mut Match, roster: engine_core::players::Roster) {
+    run.context(|game, ctx| game.wardrobe = Some(crate::grips::load_for_roster(ctx, &game.sheets.tong_left, roster)));
+}
+
+#[test]
+fn a_first_match_waits_for_the_creator_and_saved_players_just_load() {
+    let saved = SavedPlayers::new("food-pyramid");
+    let launch = || {
+        let mut run = title_harness();
+        with_players(&mut run, saved.roster());
+        for key in [ArrowDown, Enter, Enter] {
+            run.tap(key);
+        }
+        run
+    };
+    let mut run = launch();
+    assert!(run.player_screen_is_open());
+    assert!(matches!(run.game().state, GameState::LevelSelect { .. }));
+    run.tap(Escape);
+    assert!(matches!(run.game().state, GameState::LevelSelect { .. }), "leaving starts nothing");
+    run.tap(Enter);
+    assert!(run.press_through_the_creator() > 2);
+    assert_eq!(run.game().state, GameState::Serving);
+    assert_eq!(launch().game().state, GameState::Serving);
+}
+
+#[test]
+fn players_go_by_their_codes_and_colors_on_every_screen() {
+    let mut run = title_harness();
+    with_players(&mut run, zap_and_boo([Outfit::new("ice", None), Outfit::new("candy", None)]));
+    run.step(FRAME, &[]);
+    assert_eq!(run.texts_naming_a_seat(), [""; 0]);
+    for side in [PaddleSide::Bottom, PaddleSide::Top] {
+        start_match(&mut run, GameMode::TwoPlayerCoop, 0);
+        run.game_mut().serving_side = side;
+        run.step(FRAME, &[]);
+        assert!(run.draws_text("ZAP") && run.draws_text("BOO"));
+        let server = ["ZAP SERVES", "BOO SERVES"][side.index()];
+        assert!(run.ui_commands().iter().any(|command| matches!(command, DrawCommand::Text { data, .. } if data.text.starts_with(server))), "{server}");
+        assert_eq!(run.texts_naming_a_seat(), [""; 0]);
+    }
+    assert_eq!(run.context(|_, ctx| ctx.identities.color(PlayerId::P1).id()), "pink");
+    let bottom = texture(&run, tong(&run, PaddleSide::Bottom));
+    run.context(|_, ctx| assert_eq!(ctx.assets.texture_path(bottom), Some(crate::constants::TONG_RIGHT.path)));
+}
+
+#[test]
+fn every_listed_tong_can_be_worn() {
+    let listing = BreakoutGame::default().list_wardrobe();
+    assert_eq!(listing.looks.len(), 2);
+    let mut run = title_harness();
+    run.context(|game, ctx| game.open_players(ctx, engine_core::players_menu::Entry::Title));
+    run.step(FRAME, &[]);
+    run.choose_on_player_screen("Continue");
+    for look in &listing.looks {
+        for name in ["Look", look.choice.label, "Gear"].into_iter().chain(look.gear.iter().map(|(gear, _)| gear.label)) {
+            run.choose_on_player_screen(name);
+        }
+    }
+}
+
+#[test]
+fn the_wardrobe_the_site_reads_can_be_written() {
+    let folder = std::env::temp_dir().join(format!("breakout-wardrobe-{}", std::process::id()));
+    let written = BreakoutGame::default().list_wardrobe().write(&folder.join("wardrobe.json"), &crate::test_support::asset_base(), &Strings::default());
+    std::fs::remove_dir_all(&folder).ok();
+    written.expect("every listed sheet and clip");
 }

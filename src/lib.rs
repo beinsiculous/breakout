@@ -51,7 +51,6 @@ mod player_labels;
 #[cfg(target_arch = "wasm32")]
 mod web_entry;
 
-use chaos_theme::theme_for;
 use constants::*;
 use engine_core::prelude::*;
 use types::*;
@@ -105,6 +104,10 @@ impl Game for BreakoutGame {
         achievements::register_all(achievements);
     }
 
+    fn list_wardrobe(&self) -> engine_core::players_menu::WardrobeListing {
+        grips::listing()
+    }
+
     fn init(&mut self, ctx: &mut GameContext) {
         register_brick_components();
 
@@ -134,10 +137,9 @@ impl Game for BreakoutGame {
         self.sheets.court_edge = load_sheet(ctx.assets, &COURT_EDGE);
         self.sheets.dr_maxwell = load_sheet(ctx.assets, &crate::cameo::DR_MAXWELL);
 
-        // The counter first: the surface everything else stands on. It and the grid
-        // over it stay up under the menus, as Tong's court does.
+        // The counter first: the surface everything else stands on. It stays
+        // up under the menus, as Tong's court does.
         self.court = Some(spawning::spawn_court(ctx.world, &self.sheets.court));
-        self.backdrop = Some(spawning::spawn_backdrop(ctx.world, &theme_for(self.chaos_mode)));
 
         // Walls, sensors, paddles and their tongs are mode-dependent (co-op opens the
         // top edge for a second paddle), so the whole playfield structure is built by
@@ -146,7 +148,6 @@ impl Game for BreakoutGame {
         self.rebuild_playfield(ctx.world, GameMode::SinglePlayer);
         self.initial_playfield = InitialPlayfield {
             court: self.court,
-            backdrop: self.backdrop,
             paddle: self.paddle,
             paddle_top: self.paddle_top,
             tong: self.tong,
@@ -175,6 +176,8 @@ impl Game for BreakoutGame {
                 ctx.time_scale = self.pause.time_scale();
                 self.emit_collider_overlay(ctx);
             }
+            // The last press on the creator starts the match, whose pieces were hidden until now.
+            self.update_entity_visibility(ctx);
             self.draw_ui(ctx);
             return;
         }

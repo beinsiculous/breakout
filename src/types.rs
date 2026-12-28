@@ -269,7 +269,6 @@ impl Default for Sheets {
 #[derive(Default)]
 pub(crate) struct InitialPlayfield {
     pub(crate) court: Option<EntityId>,
-    pub(crate) backdrop: Option<EntityId>,
     pub(crate) paddle: Option<EntityId>,
     pub(crate) paddle_top: Option<EntityId>,
     pub(crate) tong: Option<EntityId>,
@@ -326,8 +325,6 @@ pub struct BreakoutGame {
     pub(crate) top_sensor: Option<EntityId>,
     /// The kitchen counter the game is played on, spawned once in `init()`.
     pub(crate) court: Option<EntityId>,
-    /// The deforming grid drawn over the counter, spawned once in `init()`.
-    pub(crate) backdrop: Option<EntityId>,
     /// Detached one-shots — a lost ball's splash, a caught candy's collect — that end
     /// themselves. A match start and a quit drain whatever is left.
     pub(crate) transient_visuals: Vec<EntityId>,
@@ -406,7 +403,6 @@ impl Default for BreakoutGame {
             bottom_sensor: None,
             top_sensor: None,
             court: None,
-            backdrop: None,
             transient_visuals: Vec::new(),
             score: 0,
             lives: crate::constants::STARTING_LIVES,
@@ -418,7 +414,7 @@ impl Default for BreakoutGame {
             speed_mult: 1.0,
             combo: 0,
             debug_colliders: false,
-            pause: PauseMenu::with_settings(crate::menu::settings_descriptor()).with_players(),
+            pause: PauseMenu::with_settings(crate::menu::settings_descriptor()).with_profile(),
             wardrobe: None,
             settings_menu: SettingsMenu::new(crate::menu::settings_descriptor()),
             title_art: None,

@@ -1,5 +1,4 @@
-//! Shared by Tong and The Food Pyramid. The working set's check-tong-jaw-sync.sh
-//! compares this file in both games. Each game supplies its paths, turn and save key.
+//! The tongs' sheets, and how a paddle and the player screens wear them.
 use crate::{
     constants::{
         CANDY_BERRY, CANDY_MUSTARD, ICE_BERRY, ICE_MUSTARD, PREVIEW_TURN, TONG_LEFT, TONG_RIGHT,
@@ -8,7 +7,7 @@ use crate::{
 };
 use engine_core::{
     players::{Roster, Seat},
-    players_menu::{wear, Choice, Preview, SheetLook, Wardrobe},
+    players_menu::{wear, Choice, Preview, SheetLook, Wardrobe, WardrobeListing},
     prelude::*,
 };
 
@@ -45,6 +44,11 @@ pub(crate) fn optional_asset(path: &str) -> bool {
     SheetLook::optional_asset(&GRIPS, path)
 }
 
+/// Every tong and bow, pictured with his tips up.
+pub(crate) fn listing() -> WardrobeListing {
+    WardrobeListing::from_sheets(&GRIPS, &tong_state(TONG_OPEN, Facing::Up))
+}
+
 pub(crate) fn load(
     ctx: &mut GameContext,
     reference: &SpriteSheet,
@@ -53,7 +57,7 @@ pub(crate) fn load(
     let roster = if cfg!(any(test, feature = "editor")) || !ctx.settings.has_game_slot() {
         Roster::default()
     } else {
-        Roster::for_game(slug)
+        Roster::for_player_profiles(slug)
     };
     load_for_roster(ctx, reference, roster)
 }
@@ -66,6 +70,7 @@ pub(crate) fn load_for_roster(
     Wardrobe::load_sheets(roster, ctx.assets, reference, &GRIPS, &POSES)
         .expect("the required candy grip and its jaw poses")
         .with_guest_base(Seat::Two, GRIPS[1].choice)
+        .with_codes()
 }
 
 /// Keep the next spawn and the current jaw in sync without restarting its clip.

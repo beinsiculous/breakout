@@ -5,7 +5,7 @@ use crate::chaos_theme::theme_for;
 use crate::constants::*;
 use crate::effects;
 use crate::types::*;
-use super::{entity_position, ripple_grid};
+use super::entity_position;
 
 /// Velocity a ball should leave a destroyed brick with.
 ///
@@ -115,8 +115,7 @@ impl BreakoutGame {
     }
 
     /// Tear down a destroyed brick: reflect the balls that hit it, burst
-    /// particles in its food's colour, ripple the grid, drop its candy, and
-    /// remove the entity.
+    /// particles in its food's colour, drop its candy, and remove the entity.
     fn destroy_brick_entity(
         &mut self,
         ctx: &mut GameContext,
@@ -148,7 +147,6 @@ impl BreakoutGame {
                 .map_or(Food::Watermelon, |brick| brick.food);
             let burst_color = food.spec().burst_color;
             ctx.particles.spawn_burst(pos, &effects::brick_burst(burst_color, theme, self.sheets.white));
-            ripple_grid(ctx.world, pos, GRID_IMPULSE_BRICK_DESTROY_STRENGTH, GRID_IMPULSE_BRICK_DESTROY_RADIUS);
             self.music.brick(ctx);
 
             if let Some(kind) = drop {

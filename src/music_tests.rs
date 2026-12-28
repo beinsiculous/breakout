@@ -1,7 +1,7 @@
 //! The Food Pyramid's music through the real game and the engine's harness, whose audio
 //! manager plays the committed song on its virtual clock: the sidecar's shape and the bass
 //! line's tiling, the seven moments and the sources they trigger on, the order within a frame,
-//! the stinger's notes, the pause jam keyed to the menu's navigation, the beat pulse, a match
+//! the stinger's notes, the pause jam keyed to the menu's navigation, a match
 //! start deciding by the song in the slot, and a missing bank leaving the game silent.
 
 use std::path::{Path, PathBuf};
@@ -368,27 +368,6 @@ fn the_pause_menu_jams_one_unit_a_move_and_nothing_on_open_confirm_the_pointer_o
     assert_eq!(jams(&harness), 1, "a reopen jams nothing on its opening frame");
     assert!(harness.ui_commands().iter().any(|command| matches!(command,
         DrawCommand::Text { data, .. } if data.text.contains("move to jam"))), "the hint says a move plays");
-}
-
-#[test]
-fn a_beat_ripples_under_the_tongs_while_the_match_runs_and_never_under_the_pause_menu() {
-    let mut harness = harness(GameMode::SinglePlayer, CLASSIC);
-    let pulsed = |harness: &GameHarness<BreakoutGame>| harness.game().music.game.pulsed();
-    let before = pulsed(&harness);
-    for _ in 0..3 {
-        std::thread::sleep(Duration::from_millis(600));
-        harness.step(FRAME, &[]);
-    }
-    assert!(pulsed(&harness) > before, "a beat every 0.500 s at 120 BPM, while serving");
-
-    key(&mut harness, KeyCode::Escape);
-    let paused_at = pulsed(&harness);
-    for _ in 0..3 {
-        std::thread::sleep(Duration::from_millis(600));
-        harness.step(FRAME, &[]);
-    }
-    assert!(harness.game().pause.is_active());
-    assert_eq!(pulsed(&harness), paused_at, "the frozen grid would discard the impulse");
 }
 
 #[test]

@@ -3,7 +3,7 @@ use crate::chaos_theme::theme_for;
 use crate::constants::{PADDLE_W, PREVIEW_TURN, RAIL_HEIGHT, WIN_H, WIN_W, WRECKING_LABEL_COLOR};
 use crate::gameplay::entity_position;
 use crate::types::*;
-use engine_core::{players_menu::markers, prelude::*};
+use engine_core::{players::SeatIdentities, players_menu::markers, prelude::*};
 
 const PANEL: Color = Color::new(0.075, 0.06, 0.12, 0.97);
 const INK: Color = Color::new(1., 0.96, 0.82, 1.);
@@ -36,7 +36,7 @@ fn plate(view: Rect, camera: &Camera, point: Vec2, index: usize, rail_height: f3
 }
 
 impl BreakoutGame {
-    fn draw_identity(&self, ui: &mut UIContext, index: usize, area: Rect, rail_height: f32) {
+    fn draw_identity(&self, ui: &mut UIContext, identities: &SeatIdentities, index: usize, area: Rect, rail_height: f32) {
         let Some(players) = &self.wardrobe else {
             return;
         };
@@ -57,7 +57,8 @@ impl BreakoutGame {
             PREVIEW_TURN,
         );
         let number = Rect::new(area.x + 28., area.y, 24., rail_height);
-        caption(ui, ["P1", "P2"][index], number, INK, 15.);
+        let seat = PlayerId(index as u8);
+        caption(ui, &identities.label(seat), number, identities.color(seat).color(), 15.);
         let rest = Rect::new(number.right() + 2., area.y, area.width - 54., rail_height);
         if let Some(name) = players.label(index) {
             engine_core::players_menu::names::draw_name(ui, &name, rest, TextAlign::Left, INK);
@@ -87,7 +88,7 @@ impl BreakoutGame {
             let position = entity_position(ctx.world, tongs[index]?)?;
             plate(view, &camera, position, index, rail_height)
         });
-        markers::draw(ctx.ui, plates);
+        markers::draw_seats(ctx.ui, plates, ctx.identities);
         let top = Rect::new(view.x, view.y, view.width, rail_height);
         let bottom = Rect::new(view.x, view.bottom() - rail_height, view.width, rail_height);
         ctx.ui.rect(top, PANEL);
@@ -106,7 +107,7 @@ impl BreakoutGame {
             if coop {
                 caption(ctx.ui, "CO-OP", top_column(1), INK, text_size);
             } else {
-                self.draw_identity(ctx.ui, 0, top_column(1), rail_height);
+                self.draw_identity(ctx.ui, ctx.identities, 0, top_column(1), rail_height);
             }
             caption(ctx.ui, &lives, top_column(2), INK, text_size);
             if self.combo >= 3 {
@@ -118,7 +119,7 @@ impl BreakoutGame {
                     text_size,
                 );
             } else if coop {
-                self.draw_identity(ctx.ui, 0, bottom_column(0), rail_height);
+                self.draw_identity(ctx.ui, ctx.identities, 0, bottom_column(0), rail_height);
             }
             let theme = theme_for(self.chaos_mode);
             if let Some(banner) = theme.banner_text {
@@ -151,7 +152,7 @@ impl BreakoutGame {
                     text_size,
                 );
             } else if coop {
-                self.draw_identity(ctx.ui, 1, bottom_column(2), rail_height);
+                self.draw_identity(ctx.ui, ctx.identities, 1, bottom_column(2), rail_height);
             }
             return;
         }
@@ -165,9 +166,9 @@ impl BreakoutGame {
                 rail_height,
             )
         };
-        self.draw_identity(ctx.ui, 0, Rect::new(bottom.x, bottom.y, width, rail_height), rail_height);
+        self.draw_identity(ctx.ui, ctx.identities, 0, Rect::new(bottom.x, bottom.y, width, rail_height), rail_height);
         if coop {
-            self.draw_identity(ctx.ui, 1, Rect::new(top.x, top.y, width, rail_height), rail_height);
+            self.draw_identity(ctx.ui, ctx.identities, 1, Rect::new(top.x, top.y, width, rail_height), rail_height);
         }
         caption(ctx.ui, &score, column(top, 0), INK, text_size);
         if coop {

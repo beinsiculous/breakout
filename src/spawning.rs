@@ -192,27 +192,6 @@ pub(crate) fn spawn_court(world: &mut World, sheet: &SpriteSheet) -> EntityId {
     world.spawn().with(Name::new("Court")).with(Transform2D::new(anchor)).with(map).id()
 }
 
-/// The backdrop grid's colour for a chaos theme: its grid colour at the low alpha that
-/// lets the lattice read over the counter without veiling it.
-pub(crate) fn backdrop_color(theme: &ChaosTheme) -> Vec4 {
-    let grid = theme.grid_color;
-    Vec4::new(grid.x, grid.y, grid.z, BACKDROP_ALPHA)
-}
-
-/// Spawn the deforming grid drawn over the counter: the engine simulates and draws
-/// it, gameplay events ripple it.
-pub(crate) fn spawn_backdrop(world: &mut World, theme: &ChaosTheme) -> EntityId {
-    world.spawn()
-        .with(Name::new("Grid Backdrop"))
-        .with(Transform2D::new(Vec2::ZERO))
-        .with(GridBackdrop {
-            draw_order: GridDrawOrder::OverSprites,
-            color: backdrop_color(theme),
-            ..GridBackdrop::default()
-        })
-        .id()
-}
-
 impl BreakoutGame {
     /// Tear down and respawn the playfield structure for the given mode.
     ///

@@ -350,7 +350,7 @@ impl BreakoutGame {
             self.selected_level = index;
             self.chaos_mode = levels[index].mode;
             ctx.chaos_mode = self.chaos_mode;
-            self.start_game(ctx);
+            self.start_when_players_are_ready(ctx);
         }
     }
 

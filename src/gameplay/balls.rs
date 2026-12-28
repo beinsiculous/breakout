@@ -6,7 +6,7 @@ use crate::constants::*;
 use crate::effects;
 use crate::spawning::spawn_effect;
 use crate::types::*;
-use super::{entity_position, entity_x, ripple_grid};
+use super::{entity_position, entity_x};
 
 /// Re-aim `dir` if it is too horizontal, preserving its left/right and
 /// up/down senses. Keeps the ball from shuttling between the side walls.
@@ -167,7 +167,6 @@ impl BreakoutGame {
             let splash_at = Vec2::new(ball_x, splash_y(side));
             self.spawn_splash(ctx.world, ball, splash_at);
             ctx.particles.spawn_burst(splash_at, &effects::ball_lost_burst(&theme, self.sheets.white));
-            ripple_grid(ctx.world, splash_at, GRID_IMPULSE_BALL_LOST_STRENGTH, GRID_IMPULSE_BALL_LOST_RADIUS);
             self.music.loss(ctx);
 
             if Some(ball) == self.ball {

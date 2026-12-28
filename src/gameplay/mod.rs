@@ -30,12 +30,6 @@ pub(super) fn entity_x(world: &World, entity: EntityId) -> f32 {
     world.get::<Transform2D>(entity).map(|t| t.position.x).unwrap_or(0.0)
 }
 
-/// Push a radial shockwave into the backdrop grid. The engine applies it to every
-/// backdrop on its next running frame.
-pub(super) fn ripple_grid(world: &mut World, position: Vec2, strength: f32, radius: f32) {
-    ripple(world, GridImpulse::Radial { position, strength, radius, attractive: false });
-}
-
 impl BreakoutGame {
     pub(crate) fn update_gameplay(&mut self, ctx: &mut GameContext) {
         if self.paddle.is_none() { return; }
@@ -71,9 +65,6 @@ impl BreakoutGame {
             }
             self.music.follow_pause(ctx, self.pause.is_active() && !self.pause.settings_open());
             if self.pause.is_active() {
-                // The engine holds the backdrop grid still with the rest of the world
-                // (it steps on the time-scaled delta), so only the collider overlay is
-                // still ours to draw under the pause overlay.
                 self.emit_collider_overlay(ctx);
                 return;
             }
@@ -87,12 +78,6 @@ impl BreakoutGame {
             if *remaining <= 0.0 {
                 self.pickup_callout = None;
             }
-        }
-
-        if matches!(self.state, GameState::Serving | GameState::Playing) {
-            let paddles = [self.paddle, self.paddle_top]
-                .map(|paddle| paddle.and_then(|paddle| entity_position(ctx.world, paddle)));
-            self.music.pulse(ctx, paddles);
         }
 
         let paddles = [self.paddle, self.paddle_top];
@@ -132,9 +117,8 @@ impl BreakoutGame {
         self.emit_collider_overlay(ctx);
     }
 
-    /// Outline every collider in bright magenta while F1 is on. The backdrop grid is
-    /// the engine's to draw, so the collider overlay is the only line-buffer work the
-    /// game owns — and it draws last, over the grid and the art.
+    /// Outline every collider in bright magenta while F1 is on: the only line-buffer
+    /// work the game owns, drawn last, over the art.
     pub(crate) fn emit_collider_overlay(&self, ctx: &mut GameContext) {
         if self.debug_colliders {
             debug::draw_colliders(ctx.world, ctx.lines, DEBUG_COLLIDER_COLOR, DEBUG_COLLIDER_EMISSIVE);

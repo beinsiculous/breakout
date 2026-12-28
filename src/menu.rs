@@ -41,7 +41,7 @@ pub(crate) fn title_label(item: TitleItem) -> &'static str {
         TitleItem::OnePlayer => "1 Player",
         TitleItem::TwoPlayerCoop => "2 Player Co-op",
         TitleItem::Achievements => "Achievements",
-        TitleItem::Players => "Players",
+        TitleItem::Players => "Profile",
         TitleItem::Settings => "Settings",
         TitleItem::Exit => "Exit",
     }
@@ -168,6 +168,7 @@ impl BreakoutGame {
                 sprite.visible = false;
             }
         }
+        self.seat_players(ctx);
         // Walls/sensors/paddles differ per mode (co-op opens the top edge),
         // so the playfield structure is rebuilt every match start.
         self.rebuild_playfield(ctx.world, self.mode);
@@ -176,7 +177,6 @@ impl BreakoutGame {
         let ball = self.spawn_ball(ctx.world, "Deion", self.serve_position(ctx.world));
         self.ball = Some(ball);
 
-        self.apply_backdrop_theme(ctx.world);
         if let Some(paddle) = self.paddle {
             self.physics.set_kinematic_target(paddle, Vec2::new(0.0, PADDLE_Y), 0.0);
         }
@@ -185,9 +185,10 @@ impl BreakoutGame {
         }
         self.state = GameState::Serving;
         self.music.restart(ctx);
-        ctx.emit_room_cue(&RoomCue::identity(PlayerId::P1, "Player 1 — Bottom Tong", "#3DFA7E"));
-        if self.mode == GameMode::TwoPlayerCoop {
-            ctx.emit_room_cue(&RoomCue::identity(PlayerId::P2, "Player 2 — Top Tong", "#F5C451"));
+        for ((seat, tong), is_playing) in [(PlayerId::P1, "Bottom tong"), (PlayerId::P2, "Top tong")].into_iter().zip(self.human_seats()) {
+            if is_playing {
+                ctx.emit_room_cue(&ctx.identities.room_cue(seat, tong));
+            }
         }
     }
 

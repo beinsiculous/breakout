@@ -21,37 +21,37 @@
     {
       "instrument": 0,
       "key": 64,
-      "ticks": 1056,
+      "ticks": 2016,
       "wav": "rendered/intro_bell_64.wav"
     },
     {
       "instrument": 0,
       "key": 69,
-      "ticks": 576,
+      "ticks": 1536,
       "wav": "rendered/intro_bell_69.wav"
     },
     {
       "instrument": 0,
       "key": 71,
-      "ticks": 576,
+      "ticks": 1536,
       "wav": "rendered/intro_bell_71.wav"
     },
     {
       "instrument": 0,
       "key": 72,
-      "ticks": 576,
+      "ticks": 1536,
       "wav": "rendered/intro_bell_72.wav"
     },
     {
       "instrument": 0,
       "key": 74,
-      "ticks": 576,
+      "ticks": 1536,
       "wav": "rendered/intro_bell_74.wav"
     },
     {
       "instrument": 0,
       "key": 76,
-      "ticks": 1056,
+      "ticks": 2016,
       "wav": "rendered/intro_bell_76.wav"
     },
     {
@@ -81,73 +81,73 @@
     {
       "instrument": 1,
       "key": 48,
-      "ticks": 1296,
+      "ticks": 1536,
       "wav": "rendered/slow_bass_48.wav"
     },
     {
       "instrument": 2,
       "key": 81,
-      "ticks": 1536,
+      "ticks": 1920,
       "wav": "rendered/glocken_melody_81.wav"
     },
     {
       "instrument": 2,
       "key": 83,
-      "ticks": 1632,
+      "ticks": 2400,
       "wav": "rendered/glocken_melody_83.wav"
     },
     {
       "instrument": 2,
       "key": 84,
-      "ticks": 1632,
+      "ticks": 2400,
       "wav": "rendered/glocken_melody_84.wav"
     },
     {
       "instrument": 2,
       "key": 88,
-      "ticks": 1536,
+      "ticks": 1920,
       "wav": "rendered/glocken_melody_88.wav"
     },
     {
       "instrument": 3,
       "key": 84,
-      "ticks": 480,
+      "ticks": 912,
       "wav": "rendered/shimmer_arp_84.wav"
     },
     {
       "instrument": 3,
       "key": 88,
-      "ticks": 480,
+      "ticks": 912,
       "wav": "rendered/shimmer_arp_88.wav"
     },
     {
       "instrument": 3,
       "key": 91,
-      "ticks": 576,
+      "ticks": 1152,
       "wav": "rendered/shimmer_arp_91.wav"
     },
     {
       "instrument": 3,
       "key": 93,
-      "ticks": 576,
+      "ticks": 1152,
       "wav": "rendered/shimmer_arp_93.wav"
     },
     {
       "instrument": 3,
       "key": 95,
-      "ticks": 576,
+      "ticks": 1152,
       "wav": "rendered/shimmer_arp_95.wav"
     },
     {
       "instrument": 3,
       "key": 96,
-      "ticks": 576,
+      "ticks": 1152,
       "wav": "rendered/shimmer_arp_96.wav"
     },
     {
       "instrument": 3,
       "key": 100,
-      "ticks": 576,
+      "ticks": 1152,
       "wav": "rendered/shimmer_arp_100.wav"
     },
     {
@@ -213,32 +213,44 @@
     {
       "instrument": 6,
       "key": 36,
-      "ticks": 180,
-      "wav": "rendered/maxwell_drums_36.wav"
+      "ticks": 240,
+      "wav": "rendered/twin_suns_drums_36.wav"
     },
     {
       "instrument": 6,
       "key": 37,
-      "ticks": 180,
-      "wav": "rendered/maxwell_drums_37.wav"
+      "ticks": 163,
+      "wav": "rendered/twin_suns_drums_37.wav"
     },
     {
       "instrument": 6,
       "key": 38,
-      "ticks": 180,
-      "wav": "rendered/maxwell_drums_38.wav"
+      "ticks": 106,
+      "wav": "rendered/twin_suns_drums_38.wav"
     },
     {
       "instrument": 6,
       "key": 39,
-      "ticks": 198,
-      "wav": "rendered/maxwell_drums_39.wav"
+      "ticks": 115,
+      "wav": "rendered/twin_suns_drums_39.wav"
     },
     {
       "instrument": 6,
-      "key": 51,
-      "ticks": 528,
-      "wav": "rendered/maxwell_drums_51.wav"
+      "key": 40,
+      "ticks": 115,
+      "wav": "rendered/twin_suns_drums_40.wav"
+    },
+    {
+      "instrument": 6,
+      "key": 41,
+      "ticks": 115,
+      "wav": "rendered/twin_suns_drums_41.wav"
+    },
+    {
+      "instrument": 6,
+      "key": 42,
+      "ticks": 115,
+      "wav": "rendered/twin_suns_drums_42.wav"
     },
     {
       "instrument": 7,

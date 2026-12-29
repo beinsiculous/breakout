@@ -1,48 +1,71 @@
 {
   "name": "shimmer_arp",
   "sample_rate": 32000,
-  "seed": 7203,
-  "gain": 0.18,
-  "duration_seconds": 1.2,
+  "duration_seconds": 4.0,
+  "gain": 0.370368,
+  "send_gains": [
+    0.0,
+    0.0
+  ],
   "pitch_tracking": true,
-  "envelope": {
-    "attack_seconds": 0.003,
-    "decay_seconds": 0.55,
-    "sustain_level": 0.08,
-    "release_seconds": 0.06
-  },
-  "oscillator_mode": "mix",
+  "pitch_gain_per_octave": 0.0,
+  "pitch_bend_range_semitones": 2.0,
+  "velocity_exponent": 1.0,
+  "glide_seconds": 0.0,
+  "velocity_filter_octaves": 0.0,
+  "accent_velocity_threshold": 0,
+  "accent_filter_octaves": 0.0,
+  "accent_gain": 0.0,
+  "seed": 7203,
   "oscillators": [
     {
       "waveform": "sine",
       "start_frequency_hz": 440.0,
       "end_frequency_hz": 440.0,
-      "amplitude": 0.8,
-      "detune_cents": 0.0
-    },
-    {
-      "waveform": "triangle",
-      "start_frequency_hz": 440.0,
-      "end_frequency_hz": 440.0,
-      "amplitude": 0.3,
-      "detune_cents": 0.0
+      "amplitude": 0.0,
+      "detune_cents": 0.0,
+      "pulse_width": 0.5,
+      "sample": null
     }
   ],
-  "filter": {
-    "mode": "low_pass",
-    "cutoff_hz": 11000.0,
-    "envelope_amount": 0.2,
-    "resonance": 0.04,
-    "stages": 2,
-    "key_tracking": true,
-    "key_tracking_ratio": 0.45
+  "oscillator_mode": "mix",
+  "modal_partials": [
+    {
+      "ratio": 1.0,
+      "amplitude": 0.333192,
+      "decay_seconds": 0.900501,
+      "pitch_gain_per_octave": 0.1017
+    },
+    {
+      "ratio": 3.0,
+      "amplitude": 0.0142081,
+      "decay_seconds": 1.04594,
+      "pitch_gain_per_octave": 0.1142
+    },
+    {
+      "ratio": 5.0,
+      "amplitude": 0.00572545,
+      "decay_seconds": 1.47652,
+      "pitch_gain_per_octave": 0.1142
+    }
+  ],
+  "modal_one_shot": true,
+  "sync": null,
+  "voice_mode": "poly",
+  "unison": null,
+  "envelope": {
+    "attack_seconds": 0.0,
+    "decay_seconds": 0.0,
+    "sustain_level": 1.0,
+    "release_seconds": 0.05
   },
-  "delay": {
-    "time_seconds": 0.1875,
-    "feedback": 0.22,
-    "mix": 0.2,
-    "mode": "stereo_cross",
-    "right_time_ratio": 0.5,
-    "tail_seconds": 0.15
-  }
+  "invert_amp_envelope": false,
+  "filter": null,
+  "filter_envelope": null,
+  "aux_envelope": null,
+  "lfo": null,
+  "modulation": [],
+  "waveshaper": null,
+  "delay": null,
+  "polyphony": 8
 }

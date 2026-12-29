@@ -1,81 +1,144 @@
 {
   "name": "max_nasty",
   "sample_rate": 32000,
-  "seed": 7205,
-  "gain": 0.21,
-  "duration_seconds": 1.2,
+  "duration_seconds": 0.35,
+  "gain": 0.13603,
+  "send_gains": [
+    0.0,
+    0.0
+  ],
   "pitch_tracking": true,
-  "envelope": {
-    "attack_seconds": 0.003,
-    "decay_seconds": 0.35,
-    "sustain_level": 0.74,
-    "release_seconds": 0.05
-  },
-  "pitch_gain_per_octave": 0.24,
-  "oscillator_mode": "sync",
+  "pitch_gain_per_octave": 0.19,
+  "pitch_bend_range_semitones": 2.0,
+  "velocity_exponent": 0.0,
+  "glide_seconds": 0.0,
+  "velocity_filter_octaves": 0.0,
+  "accent_velocity_threshold": 0,
+  "accent_filter_octaves": 0.0,
+  "accent_gain": 0.0,
+  "seed": 7205,
   "oscillators": [
     {
       "waveform": "square",
       "start_frequency_hz": 440.0,
       "end_frequency_hz": 440.0,
       "amplitude": 1.0,
-      "detune_cents": 15.5
+      "detune_cents": 11.0,
+      "pulse_width": 0.5,
+      "sample": null
     }
   ],
+  "oscillator_mode": "sync",
+  "modal_partials": [],
+  "modal_one_shot": false,
   "sync": {
     "ratio": 1.25,
     "modulation_octaves": true,
     "dc_block_hz": 7.5
   },
+  "voice_mode": "poly",
+  "unison": null,
+  "envelope": {
+    "attack_seconds": 0.0021,
+    "decay_seconds": 0.29,
+    "sustain_level": 0.74,
+    "release_seconds": 0.024
+  },
+  "invert_amp_envelope": false,
   "filter": {
     "mode": "low_pass",
-    "cutoff_hz": 10500.0,
+    "cutoff_hz": 15000.0,
     "envelope_amount": 0.0,
     "resonance": 0.02,
     "stages": 4,
     "key_tracking": true,
     "key_tracking_ratio": 0.75
   },
+  "filter_envelope": null,
+  "aux_envelope": null,
   "lfo": {
     "rate_hz": 10.4,
+    "beats_per_cycle": null,
     "phase_sync": "off",
+    "depth_cents": 19.3,
     "destination": "pitch",
     "waveform": "sine",
-    "depth_cents": 5.0
+    "fade_in_seconds": 0.0,
+    "pulse_width_depth": 0.5,
+    "sync_ratio_depth": 0.5,
+    "filter_cutoff_depth": 1.0,
+    "filter_resonance_depth": 0.5,
+    "oscillator_mix_depth": 0.5,
+    "amplitude_depth": 0.5,
+    "amplitude_transition_seconds": 0.0,
+    "target_lfo": null,
+    "lfo_rate_depth": 0.0
   },
   "modulation": [
     {
       "rate_hz": 8.0,
       "beats_per_cycle": 0.25,
       "phase_sync": "beat",
+      "depth_cents": 0.0,
       "destination": "sync_ratio",
       "waveform": "random_step",
-      "sync_ratio_depth": 0.8
+      "fade_in_seconds": 0.0,
+      "pulse_width_depth": 0.5,
+      "sync_ratio_depth": 0.8,
+      "filter_cutoff_depth": 1.0,
+      "filter_resonance_depth": 0.5,
+      "oscillator_mix_depth": 0.5,
+      "amplitude_depth": 0.5,
+      "amplitude_transition_seconds": 0.0,
+      "target_lfo": null,
+      "lfo_rate_depth": 0.0
     },
     {
       "rate_hz": 6.0,
-      "beats_per_cycle": 0.3333333333333333,
+      "beats_per_cycle": 0.333333,
       "phase_sync": "beat",
+      "depth_cents": 0.0,
       "destination": "sync_ratio",
       "waveform": "saw_down",
-      "sync_ratio_depth": 1.95
+      "fade_in_seconds": 0.0,
+      "pulse_width_depth": 0.5,
+      "sync_ratio_depth": 1.0,
+      "filter_cutoff_depth": 1.0,
+      "filter_resonance_depth": 0.5,
+      "oscillator_mix_depth": 0.5,
+      "amplitude_depth": 0.5,
+      "amplitude_transition_seconds": 0.0,
+      "target_lfo": null,
+      "lfo_rate_depth": 0.0
     },
     {
       "rate_hz": 1.0,
       "beats_per_cycle": 2.0,
       "phase_sync": "beat",
+      "depth_cents": 0.0,
       "destination": "lfo_rate",
       "waveform": "square",
+      "fade_in_seconds": 0.0,
+      "pulse_width_depth": 0.5,
+      "sync_ratio_depth": 0.5,
+      "filter_cutoff_depth": 1.0,
+      "filter_resonance_depth": 0.5,
+      "oscillator_mix_depth": 0.5,
+      "amplitude_depth": 0.5,
+      "amplitude_transition_seconds": 0.0,
       "target_lfo": 2,
-      "lfo_rate_depth": 0.3333333333333333
+      "lfo_rate_depth": 0.45
     }
   ],
+  "waveshaper": null,
   "delay": {
-    "time_seconds": 0.1875,
-    "feedback": 0.2,
-    "mix": 0.2,
+    "time_seconds": 0.75,
+    "feedback": 0.5,
+    "mix": 0.49,
     "mode": "stereo_cross",
+    "beats_per_cycle": 1.5,
+    "maximum_time_seconds": 0.75,
     "right_time_ratio": 0.5,
-    "tail_seconds": 0.15
+    "tail_seconds": 0.05
   }
 }

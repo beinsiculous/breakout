@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Author Twin Suns (32-bar 120 BPM E-minor atmospheric electro-breakbeat) for The Food Pyramid.
 
-Explicit regeneration replaces hand-edited project and patch files under music-source/.
+The backing sounds are authored files this script only references: six patches under patches/
+(BACKING), the twin_suns_drums.evilkit drum kit and inserts.json. Regeneration replaces the
+project, the five cue patches and the bank recipes under music-source/.
 """
 import json
 from pathlib import Path
@@ -13,12 +15,23 @@ SIXTEENTH = 120
 LOOP_END = 32 * BAR
 SAMPLE_RATE = 32000
 
-# Built-in Maxwell kit pads (base_note = 36)
+# twin_suns_drums.evilkit pads (base_note = 36)
 KICK = 36
 SNARE = 37
-HH_CL = 38
-HH_OP = 39
-CRASH = 51
+CLOSED_HAT = 38
+OPEN_HAT = 39
+CRASH_ONE = 40
+CRASH_TWO = 41
+RIDE = 42
+
+BACKING = [
+    ('intro_bell', 10),
+    ('slow_bass', 38),
+    ('glocken_melody', 14),
+    ('shimmer_arp', 98),
+    ('drop_bass', 39),
+    ('max_nasty', 80),
+]
 
 
 def save(path, value):
@@ -84,184 +97,7 @@ def modal(ratio, amplitude, decay_seconds, pitch_gain_per_octave):
 
 
 def main():
-    nasty_mod_lanes = [
-        dict(
-            rate_hz=8.0,
-            beats_per_cycle=0.25,
-            phase_sync='beat',
-            destination='sync_ratio',
-            waveform='random_step',
-            sync_ratio_depth=0.80,
-        ),
-        dict(
-            rate_hz=6.0,
-            beats_per_cycle=1.0 / 3.0,
-            phase_sync='beat',
-            destination='sync_ratio',
-            waveform='saw_down',
-            sync_ratio_depth=1.95,
-        ),
-        dict(
-            rate_hz=1.0,
-            beats_per_cycle=2.0,
-            phase_sync='beat',
-            destination='lfo_rate',
-            waveform='square',
-            target_lfo=2,
-            lfo_rate_depth=1.0 / 3.0,
-        ),
-    ]
-
     patch_specs = [
-        (
-            'intro_bell',
-            10,
-            synth_patch(
-                'intro_bell',
-                7200,
-                0.24,
-                env(0.008, 1.10, 0.18, 0.15),
-                oscillator_mode='mix',
-                oscillators=[
-                    osc('triangle', 440.0, 0.72, detune_cents=0.0),
-                    osc('sine', 440.0, 0.30, detune_cents=2.5),
-                ],
-                filter=low_pass(1850.0, 0.28, 0.03, stages=2, key_tracking_ratio=0.65),
-                filter_envelope=env(0.004, 0.45, 0.35, 0.15),
-                lfo=dict(
-                    rate_hz=0.65,
-                    phase_sync='off',
-                    destination='pitch',
-                    waveform='sine',
-                    depth_cents=3.0,
-                    fade_in_seconds=0.15,
-                ),
-                delay=dict(
-                    time_seconds=0.125,
-                    feedback=0.20,
-                    mix=0.20,
-                    mode='stereo_cross',
-                    right_time_ratio=0.75,
-                    tail_seconds=0.15,
-                ),
-            ),
-        ),
-        (
-            'slow_bass',
-            38,
-            synth_patch(
-                'slow_bass',
-                7201,
-                0.25,
-                env(0.005, 1.30, 0.15, 0.06),
-                pitch_gain_per_octave=0.15,
-                oscillator_mode='mix',
-                oscillators=[
-                    osc('saw_soft', 440.0, 0.88, detune_cents=12.0),
-                    osc('triangle', 440.0, 0.16, detune_cents=710.0),
-                    osc('sine', 440.0, 0.08, detune_cents=1210.0),
-                ],
-                filter=low_pass(285.0, 0.50, 0.12, stages=4, key_tracking_ratio=0.50),
-                filter_envelope=env(0.002, 0.25, 0.28, 0.06),
-            ),
-        ),
-        (
-            'glocken_melody',
-            14,
-            synth_patch(
-                'glocken_melody',
-                7202,
-                0.32,
-                env(0.0, 0.0, 1.0, 0.16),
-                duration_seconds=1.6,
-                velocity_exponent=0.0,
-                modal_one_shot=True,
-                oscillator_mode='mix',
-                oscillators=[osc('sine', 440.0, 0.0, detune_cents=-11.0)],
-                modal_partials=[
-                    modal(1.0, 0.115, 0.65, 0.22036),
-                    modal(1.99, 0.070, 1.0, 0.91397),
-                    modal(2.995, 0.055, 1.2, 0.37451),
-                    modal(3.99, 0.020, 1.1, -0.34974),
-                    modal(5.0, 0.0052489566, 1.2, -0.27798),
-                    modal(6.0, 0.022, 1.0, -0.55646),
-                    modal(8.0, 0.006, 1.2, -0.5),
-                    modal(9.095, 0.009, 1.2, -0.50568),
-                ],
-            ),
-        ),
-        (
-            'shimmer_arp',
-            98,
-            synth_patch(
-                'shimmer_arp',
-                7203,
-                0.18,
-                env(0.003, 0.55, 0.08, 0.06),
-                oscillator_mode='mix',
-                # Sine/triangle only keeps E7 (MIDI 100) free of Nyquist aliasing at 32 kHz.
-                oscillators=[
-                    osc('sine', 440.0, 0.80, detune_cents=0.0),
-                    osc('triangle', 440.0, 0.30, detune_cents=0.0),
-                ],
-                filter=low_pass(11000.0, 0.20, 0.04, stages=2, key_tracking_ratio=0.45),
-                delay=dict(
-                    time_seconds=0.1875,
-                    feedback=0.22,
-                    mix=0.20,
-                    mode='stereo_cross',
-                    right_time_ratio=0.5,
-                    tail_seconds=0.15,
-                ),
-            ),
-        ),
-        (
-            'drop_bass',
-            39,
-            synth_patch(
-                'drop_bass',
-                7204,
-                0.22,
-                env(0.003, 0.30, 0.74, 0.05),
-                pitch_gain_per_octave=0.35,
-                oscillator_mode='mix',
-                oscillators=[osc('saw', 440.0, 1.0, detune_cents=-1189.0)],
-                filter=low_pass(500.0, 0.35, 0.22, stages=2, key_tracking_ratio=0.85),
-                filter_envelope=env(0.002, 0.20, 0.25, 0.05),
-                waveshaper=dict(drive=2.6, contour=0.0, level=0.56),
-            ),
-        ),
-        (
-            'max_nasty',
-            80,
-            synth_patch(
-                'max_nasty',
-                7205,
-                0.21,
-                env(0.003, 0.35, 0.74, 0.05),
-                pitch_gain_per_octave=0.24,
-                oscillator_mode='sync',
-                oscillators=[osc('square', 440.0, 1.0, detune_cents=15.5)],
-                sync=dict(ratio=1.25, modulation_octaves=True, dc_block_hz=7.5),
-                filter=low_pass(10500.0, 0.0, 0.02, stages=4, key_tracking_ratio=0.75),
-                lfo=dict(
-                    rate_hz=10.4,
-                    phase_sync='off',
-                    destination='pitch',
-                    waveform='sine',
-                    depth_cents=5.0,
-                ),
-                modulation=nasty_mod_lanes,
-                delay=dict(
-                    time_seconds=0.1875,
-                    feedback=0.20,
-                    mix=0.20,
-                    mode='stereo_cross',
-                    right_time_ratio=0.5,
-                    tail_seconds=0.15,
-                ),
-            ),
-        ),
         # Five legacy Food Pyramid cue patches (programs 56, 57, 58, 47, 59)
         (
             'brick_glass',
@@ -364,28 +200,15 @@ def main():
     for name, _, patch in patch_specs:
         save(SOURCE / 'patches' / f'{name}.json', patch)
 
-    maxwell_budgets = {
-        KICK: (0.14, 0.10),
-        SNARE: (0.09, 0.08),
-        HH_CL: (0.025, 0.018),
-        HH_OP: (0.18, 0.12),
-        CRASH: (0.50, 0.25),
-    }
+    # The bells ring on past the written note, as they do in the full song.
+    ring_seconds = {'intro_bell': 1.0, 'glocken_melody': 0.9, 'shimmer_arp': 0.6}
+    inserts = json.loads((SOURCE / 'inserts.json').read_text())
 
-    specifications = [
-        ('intro_bell', 10, True),
-        ('slow_bass', 38, True),
-        ('glocken_melody', 14, True),
-        ('shimmer_arp', 98, True),
-        ('drop_bass', 39, True),
-        ('max_nasty', 80, True),
-        ('maxwell_drums', 0, False),
-        ('brick_glass', 56, True),
-        ('foil_crunch', 57, True),
-        ('tong_bounce', 58, True),
-        ('fallen_shelf', 47, True),
-        ('tong_slide', 59, True),
-    ]
+    specifications = (
+        [(name, program, True) for name, program in BACKING]
+        + [('twin_suns_drums', 0, False)]
+        + [(name, program, True) for name, program, _ in patch_specs]
+    )
     instruments = []
     for name, program, pitched in specifications:
         if pitched:
@@ -396,15 +219,16 @@ def main():
                     midi_program=program,
                     gain=1.0,
                     pan=0.0,
+                    inserts=inserts.get(name, []),
                 )
             )
         else:
             instruments.append(
                 dict(
                     name=name,
-                    source=dict(type='drum_kit', kit='maxwell', base_note=36),
+                    source=dict(type='drum_kit', kit='twin_suns_drums.evilkit', base_note=36),
                     midi_program=0,
-                    gain=0.46,
+                    gain=1.0,
                     pan=0.0,
                 )
             )
@@ -430,138 +254,88 @@ def main():
     t_bell, t_sbass, t_glock, t_shimmer, t_dbass, t_nasty, t_drums = tracks[:7]
     t_melody, t_bass, t_dirge, t_stinger, t_jam, t_move = tracks[7:]
 
-    intro_bell_full = [
-        (64, 0, 960, 108), (76, 960, 960, 104), (72, 1920, 480, 106),
-        (71, 2400, 480, 102), (69, 2880, 480, 100), (71, 3360, 480, 118),
-        (64, 3840, 960, 108), (76, 4800, 960, 104), (72, 5760, 480, 106),
-        (74, 6240, 480, 104), (71, 6720, 480, 102), (69, 7200, 480, 100),
+    # Four-bar phrases of the song: key, start tick, duration ticks.
+    bell_phrase = [
+        (64, 0, 960), (76, 960, 960), (72, 1920, 480), (71, 2400, 480), (69, 2880, 480), (71, 3360, 480),
+        (64, 3840, 960), (76, 4800, 960), (72, 5760, 480), (74, 6240, 480), (71, 6720, 480), (69, 7200, 480),
     ]
-    intro_bell_soft = [
-        (p, st, dur, 72 if (st == 3360 and p == 71) else vel)
-        for p, st, dur, vel in intro_bell_full
+    bass_phrase = [
+        (40, 0, 960), (48, 960, 1440), (47, 2400, 240), (45, 2640, 240), (43, 2880, 480), (45, 3360, 480),
+        (40, 3840, 960), (48, 4800, 1440), (47, 6240, 240), (45, 6480, 240), (43, 6720, 240), (45, 6960, 240),
+        (47, 7200, 240), (45, 7440, 240),
     ]
-    slow_bass_4bar = [
-        (40, 0, 960, 114), (48, 960, 1200, 110), (47, 2400, 240, 108),
-        (45, 2640, 240, 106), (43, 2880, 480, 112), (45, 3360, 480, 110),
-        (40, 3840, 960, 114), (48, 4800, 1200, 110), (47, 6240, 240, 108),
-        (45, 6480, 240, 106), (43, 6720, 240, 110), (45, 6960, 240, 108),
-        (47, 7200, 240, 108), (45, 7440, 240, 110),
+    glocken_phrase = [
+        (84, 0, 1440), (83, 1440, 1440), (81, 2880, 960), (84, 3840, 1440), (83, 5280, 1440), (88, 6720, 960),
     ]
-    glocken_4bar = [
-        (84, 0, 1440, 104), (83, 1440, 1440, 102), (81, 2880, 960, 104),
-        (84, 3840, 1440, 104), (83, 5280, 1440, 102), (88, 6720, 960, 108),
+    arp_phrase = [
+        (84, 0, 240), (88, 240, 240), (91, 480, 240), (96, 720, 240), (95, 960, 480), (93, 1440, 480),
+        (91, 1920, 480), (93, 2400, 240), (95, 2640, 240), (96, 2880, 240), (95, 3120, 240), (93, 3360, 240),
+        (91, 3600, 240), (84, 3840, 240), (88, 4080, 240), (91, 4320, 240), (96, 4560, 240), (95, 4800, 480),
+        (93, 5280, 480), (91, 5760, 480), (93, 6240, 240), (95, 6480, 240), (96, 6720, 480), (100, 7200, 480),
     ]
-    shimmer_4bar = [
-        (84, 0, 240, 96), (88, 240, 240, 94), (91, 480, 240, 98), (96, 720, 240, 100),
-        (95, 960, 480, 102), (93, 1440, 480, 98),
-        (91, 1920, 480, 96), (93, 2400, 240, 94), (95, 2640, 240, 98), (96, 2880, 240, 102),
-        (95, 3120, 240, 98), (93, 3360, 240, 96), (91, 3600, 240, 94),
-        (84, 3840, 240, 96), (88, 4080, 240, 94), (91, 4320, 240, 98), (96, 4560, 240, 100),
-        (95, 4800, 480, 102), (93, 5280, 480, 98),
-        (91, 5760, 480, 96), (93, 6240, 240, 94), (95, 6480, 240, 98), (96, 6720, 480, 102),
-        (100, 7200, 480, 104),
+    # Sixteenth steps of each pad, one row a bar.
+    slow_beat = [
+        {KICK: [0, 14], SNARE: [8], CLOSED_HAT: [0, 4, 8, 12]},
+        {KICK: [0, 4], SNARE: [8], CLOSED_HAT: [0, 4, 8, 12]},
+        {KICK: [0, 14], SNARE: [8], CLOSED_HAT: [0, 4, 8, 12]},
+        {KICK: [0, 4], SNARE: [8], CLOSED_HAT: [0, 4, 8], OPEN_HAT: [12]},
     ]
-    drop_bass_4bar = [
-        (40, 0, 960, 124), (48, 960, 1440, 120), (47, 2400, 240, 116),
-        (45, 2640, 240, 114), (43, 2880, 480, 118), (45, 3360, 480, 116),
-        (40, 3840, 960, 124), (48, 4800, 1440, 120), (47, 6240, 240, 116),
-        (45, 6480, 240, 114), (43, 6720, 240, 118), (45, 6960, 240, 114),
-        (47, 7200, 240, 116), (45, 7440, 240, 116),
+    drop_kicks = [0, 2, 3, 4, 6, 8, 10, 11, 12, 14]
+    drop_hats = [0, 2, 3, 6, 8, 10, 11, 14]
+    drop_beat = [
+        {KICK: [step for step in drop_kicks if step != 3], CLOSED_HAT: drop_hats, CRASH_ONE: [0, 4, 8, 12]},
+        {KICK: drop_kicks, CLOSED_HAT: [0, 2, 3, 6, 8, 9, 11, 14], CRASH_ONE: [0, 4], CRASH_TWO: [8, 10, 13, 15]},
+        {KICK: drop_kicks, CLOSED_HAT: drop_hats, CRASH_ONE: [1, 4, 8, 12]},
+        {KICK: drop_kicks, CLOSED_HAT: [0, 2, 3, 6, 8, 10, 11, 13], CRASH_ONE: [0, 4], CRASH_TWO: [8, 10, 11],
+         RIDE: [12, 14]},
     ]
+    for bar in drop_beat:
+        bar.update({SNARE: [4, 12], OPEN_HAT: [4, 12]})
 
-    def add_slow_drums(start_bar, num_bars):
-        for offset_bar in range(num_bars):
-            base = (start_bar + offset_bar) * BAR
-            if offset_bar % 2 == 0:
-                t_drums['notes'].extend([
-                    note(KICK, base + 0, 120, 114),
-                    note(HH_OP, base + 0, 150, 90),
-                    note(SNARE, base + 960, 75, 112),
-                    note(KICK, base + 1680, 120, 112),
-                ])
-            else:
-                t_drums['notes'].extend([
-                    note(KICK, base + 0, 120, 116),
-                    note(HH_OP, base + 0, 150, 86),
-                    note(KICK, base + 480, 120, 112),
-                    note(SNARE, base + 960, 75, 112),
-                    note(HH_OP, base + 1440, 150, 86),
-                ])
+    # Seconds a pad is held and then released; each pair stays inside the pad's own sample.
+    drum_budgets = {
+        KICK: (0.25, 0.16),
+        SNARE: (0.17, 0.04),
+        CLOSED_HAT: (0.11, 0.03),
+        OPEN_HAT: (0.12, 0.6),
+        CRASH_ONE: (0.12, 1.0),
+        CRASH_TWO: (0.12, 1.0),
+        RIDE: (0.12, 0.8),
+    }
 
-    def add_drop_drums(start_bar, num_bars):
-        common_hats = [0, 2, 3, 4, 6, 8, 10, 11, 12, 14]
-        bar_patterns = [
-            ([(0, 114), (2, 100), (3, 110), (6, 102), (8, 78), (10, 96), (11, 112), (14, 98)], common_hats),
-            ([(0, 112), (2, 92), (3, 116), (6, 98), (8, 94), (10, 96), (11, 114), (14, 102)], common_hats + [9]),
-        ]
-        for offset_bar in range(num_bars):
-            base = (start_bar + offset_bar) * BAR
-            kicks, hats = bar_patterns[offset_bar % 2]
-            for step, vel in kicks:
-                t_drums['notes'].append(note(KICK, base + step * SIXTEENTH, 110, vel))
-            for step in (4, 12):
-                t_drums['notes'].append(note(SNARE, base + step * SIXTEENTH, 75, 120))
-            for step in sorted(hats):
-                t_drums['notes'].append(note(HH_CL, base + step * SIXTEENTH, 20, 90 if step in (0, 4, 8, 12) else 80))
+    def add_phrase(track, phrase, bar, transpose=0):
+        for key, start, duration in phrase:
+            track['notes'].append(note(key + transpose, bar * BAR + start, duration, 127))
 
-    # Bars 1-4 (0..3): Intro Bell + Slow Bass + Halftime Slow Drums
-    for p, st, dur, vel in intro_bell_full:
-        t_bell['notes'].append(note(p, st, dur, vel))
-    for p, st, dur, vel in slow_bass_4bar:
-        t_sbass['notes'].append(note(p, st, dur, vel))
-    add_slow_drums(0, 4)
+    def add_beat(beat, bar):
+        for offset, pads in enumerate(beat):
+            for pad, steps in pads.items():
+                for step in steps:
+                    t_drums['notes'].append(note(pad, (bar + offset) * BAR + step * SIXTEENTH, 110, 127))
 
-    # Bars 5-8 (4..7): Intro Bell + GlockenBlocks + Slow Bass + Slow Drums + Bar 8 snare fill
-    for p, st, dur, vel in intro_bell_full:
-        t_bell['notes'].append(note(p, 4 * BAR + st, dur, vel))
-    for p, st, dur, vel in glocken_4bar:
-        t_glock['notes'].append(note(p, 4 * BAR + st, dur, vel))
-    for p, st, dur, vel in slow_bass_4bar:
-        t_sbass['notes'].append(note(p, 4 * BAR + st, dur, vel))
-    add_slow_drums(4, 4)
-    for off in (1440, 1560, 1680, 1800):
-        t_drums['notes'].append(note(SNARE, 7 * BAR + off, 70, 96 + (off - 1440) // 20))
+    # Every section is a whole number of phrases. Bars here count from zero.
+    for bar in (0, 4, 16, 20):
+        add_phrase(t_bell, bell_phrase, bar)
+        add_phrase(t_sbass, bass_phrase, bar)
+    for bar in (4, 16, 20):
+        add_phrase(t_glock, glocken_phrase, bar)
+    for bar in (0, 4, 20):
+        add_beat(slow_beat, bar)
+    for bar in (8, 12, 24, 28):
+        add_phrase(t_dbass, bass_phrase, bar)
+        add_phrase(t_nasty, bass_phrase, bar, transpose=24)
+        add_beat(drop_beat, bar)
+    for bar in (12, 24, 28):
+        add_phrase(t_shimmer, arp_phrase, bar)
 
-    # Bars 9-16 (8..15): Drop 1A & 1B (Breakbeat + Drop Bass + +1-oct Max Nasty + Shimmer Arp in 13-16)
-    for bar_idx in (8, 12):
-        t_drums['notes'].append(note(CRASH, bar_idx * BAR, 480, 110))
-    add_drop_drums(8, 8)
-    for repeat_bar in (8, 12):
-        base = repeat_bar * BAR
-        for p, st, dur, vel in drop_bass_4bar:
-            t_dbass['notes'].append(note(p, base + st, dur, vel))
-            # +24 semitones on MIDI plays E4..C5 (+1 octave above original low Max Nasty riff).
-            t_nasty['notes'].append(note(p + 24, base + st, dur, min(124, vel)))
-    for p, st, dur, vel in shimmer_4bar:
-        t_shimmer['notes'].append(note(p, 12 * BAR + st, dur, vel))
-
-    # Bars 17-24 (16..23): Atmospheric Halftime Break (drums rest 17-20, return 21-24)
-    t_drums['notes'].append(note(CRASH, 16 * BAR, 480, 108))
-    for repeat_bar in (16, 20):
-        base = repeat_bar * BAR
-        for p, st, dur, vel in intro_bell_soft:
-            t_bell['notes'].append(note(p, base + st, dur, vel))
-        for p, st, dur, vel in glocken_4bar:
-            t_glock['notes'].append(note(p, base + st, dur, vel))
-        for p, st, dur, vel in slow_bass_4bar:
-            t_sbass['notes'].append(note(p, base + st, dur, vel))
-    add_slow_drums(20, 4)
-    for off in (1440, 1560, 1680, 1800):
-        t_drums['notes'].append(note(SNARE, 23 * BAR + off, 70, 96 + (off - 1440) // 20))
-
-    # Bars 25-32 (24..31): Drop 2 Climax (reprise ending cleanly on tick 61440)
-    for bar_idx in (24, 28):
-        t_drums['notes'].append(note(CRASH, bar_idx * BAR, 480, 112))
-    add_drop_drums(24, 8)
-    for repeat_bar in (24, 28):
-        base = repeat_bar * BAR
-        for p, st, dur, vel in drop_bass_4bar:
-            t_dbass['notes'].append(note(p, base + st, dur, vel))
-            t_nasty['notes'].append(note(p + 24, base + st, dur, min(124, vel)))
-        for p, st, dur, vel in intro_bell_full:
-            t_bell['notes'].append(note(p, base + st, dur, vel))
-        for p, st, dur, vel in shimmer_4bar:
-            t_shimmer['notes'].append(note(p, base + st, dur, vel))
+    # A drum hit holds for its pad's budget, but ends where the same pad strikes again: the
+    # engine's note-off releases every sounding voice of a key.
+    hits = sorted(t_drums['notes'], key=lambda hit: (hit['pitch'], hit['start_tick']))
+    for hit, following in zip(hits, hits[1:] + [None]):
+        ticks = round(drum_budgets[hit['pitch']][0] * 960)
+        if following and following['pitch'] == hit['pitch']:
+            ticks = min(ticks, following['start_tick'] - hit['start_tick'])
+        hit['duration_ticks'] = min(ticks, LOOP_END - hit['start_tick'])
 
     # 6 Cue tracks harmonized to {D, E, G, A} = [2, 4, 7, 9] (zero semitones or tritones vs backing)
     for index, key in enumerate([76, 79, 81, 86, 81, 79, 74, 76]):
@@ -645,21 +419,15 @@ def main():
             max_ticks = key_max_ticks[key]
             filename = f'rendered/{name}_{key}.wav'
             if pitched:
-                if name == 'glocken_melody':
-                    release_seconds = 0.16
-                    render_ticks = max(1536, max_ticks + 192)
-                elif name == 'intro_bell':
-                    release_seconds = 0.15
-                    render_ticks = max(480, max_ticks + 96)
-                else:
-                    release_seconds = 0.05
-                    render_ticks = max(480, max_ticks + 96)
+                release_seconds = ring_seconds.get(name, 0.05)
                 longest_note_seconds = round(max_ticks / 960.0 + 0.02, 4)
-                estimated_pcm_bytes += int((render_ticks / 960.0 + release_seconds) * SAMPLE_RATE * 2)
+                # Ring time is rendered inside the note, so the release fades a sounding tail.
+                render_ticks = max(480, max_ticks + 96 + round(ring_seconds.get(name, 0) * 960))
+                estimated_pcm_bytes += int(render_ticks / 960.0 * SAMPLE_RATE * 2)
             else:
-                longest_note_seconds, release_seconds = maxwell_budgets[key]
-                render_ticks = max(180, max_ticks + 48)
-                estimated_pcm_bytes += int((longest_note_seconds + release_seconds + 0.04) * SAMPLE_RATE * 2)
+                longest_note_seconds, release_seconds = drum_budgets[key]
+                render_ticks = max_ticks
+                estimated_pcm_bytes += int((longest_note_seconds + release_seconds) * SAMPLE_RATE * 2)
             renders.append(dict(instrument=index, key=key, ticks=render_ticks, wav=filename))
             zones.append(dict(
                 wav=filename,

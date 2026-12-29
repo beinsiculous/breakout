@@ -1,25 +1,24 @@
 # Twin Suns (The Food Pyramid Arcade Arrangement)
 
 32-bar loopable E-minor atmospheric electro-breakbeat arrangement of **Twin Suns** for
-The Food Pyramid, CC0-1.0. Synthesized exclusively with original MIDI Evil synthesis
-and MIDI Evil's built-in synthesized `maxwell` drum kit; no third-party samples or
+The Food Pyramid, CC0-1.0. Every sound is original MIDI Evil synthesis, its settings
+fitted by measurement to the full song; the bank holds no third-party samples or
 recordings.
 
 ## Structure & Harmony
 
 - **120 BPM**, explicit **4/4**, **480 PPQ**, **32 bars** (`61440` ticks = `64.0` seconds exact).
-- **Bars 1–4 (`Intro`):** `Intro Bell` (`E4→E5 | C5→B4→A4→B4`) + `Slow Bass` + halftime
-  `maxwell` `Slow Drums`.
-- **Bars 5–8 (`Build 1`):** `Intro Bell` + modal `GlockenBlocks` (`C6→B5→A5 | C6→B5→E6`)
-  + `Slow Bass` + `Slow Drums` + bar-8 snare fill.
-- **Bars 9–16 (`Drop 1A & 1B`):** syncopated breakbeat `Drop Drums` (kicks on steps
-  `[0, 2, 3, 6, 8, 10, 11, 14]`), `-1189c` `Evil-303` `Drop Bass`, **+1-octave `Max Nasty`**
-  lead (`E4..C5`, `MIDI 64..72`), and `Shimmer Arp` entering in bars 13–16.
-- **Bars 17–24 (`Break`):** atmospheric halftime break with soft `Intro Bell`,
-  `GlockenBlocks`, and `Slow Bass`; drums rest bars 17–20 and return bars 21–24 with a
-  snare build.
-- **Bars 25–32 (`Drop 2 Climax`):** full breakbeat + `Drop Bass` + +1-octave `Max Nasty`
-  + `Intro Bell` + `Shimmer Arp`, ending cleanly at tick `61440`.
+- **Bars 1–4 (`Intro`):** `Intro Bell` (`E4→E5 | C5→B4→A4→B4`) + `Slow Bass` + the slow beat.
+- **Bars 5–8 (`Build`):** the same with `GlockenBlocks` (`C6→B5→A5 | C6→B5→E6`).
+- **Bars 9–16 (`Drop 1`):** breakbeat, `Drop Bass` and, two octaves above it, `Max Nasty`;
+  `Shimmer Arp` enters in bars 13–16.
+- **Bars 17–24 (`Break`):** `Intro Bell`, `GlockenBlocks` and `Slow Bass`; the drums rest in
+  bars 17–20 and return in bars 21–24.
+- **Bars 25–32 (`Drop 2`):** breakbeat, `Drop Bass`, `Max Nasty` and `Shimmer Arp`, ending
+  cleanly at tick `61440`.
+
+The phrases, the sixteenth-step drum rows and the order of the sections are the full song's;
+only the section lengths are cut to the 32-bar loop.
 
 Backing pitched material uses E minor / C major natural `[0, 2, 4, 7, 9, 11]`. All six
 cue tracks (`melody`, `bass`, `dirge`, `stinger`, `jam`, `movement`) stay in
@@ -30,9 +29,19 @@ field. Background track names never select any cue part.
 
 ## Sources & Bank
 
-`twin_suns.evil` and the eleven synth patches under `patches/` (plus built-in `maxwell`
-drums) are editable MIDI Evil sources. **Running `compose.py` replaces hand-edited
-project and patch sources.** Do so only when intentionally regenerating from the recipe.
+The six backing patches under `patches/`, `twin_suns_drums.evilkit` and `inserts.json` (each
+backing instrument's equalizer) are authored files; edit them directly. `compose.py` holds
+the notes and the five cue patches. **Running `compose.py` replaces `twin_suns.evil`, the
+cue patches, `bank.json` and `render.json`.**
+
+- The bell, arp, slow bass and glocken are modal: a handful of decaying partials each. The
+  bank keeps the rings by rendering them inside the note and releasing slowly.
+- The arp stops at its fifth partial, because its highest note's seventh would pass the
+  16 kHz Nyquist limit and fold back.
+- The kit's samples are renders of layered MIDI Evil drum synthesis with the song's levels
+  and equalizer applied. A hit holds until its budget ends or its pad strikes again.
+- Levels live in the patches and pads, never in instrument gain: the MIDI export also sends
+  that gain as CC 7, so it would count twice.
 
 All seven bindings, five SoundFont preset slots (`56` `brick_glass`, `57` `foil_crunch`,
 `58` `tong_bounce`, `47` `fallen_shelf`, `59` `tong_slide`), and source ownership/order
@@ -40,10 +49,9 @@ are unchanged. `bass` (`AtSongPosition`) tiles ticks `0..61440` with contiguous 
 notes; `clear` holds 480 ticks on `stinger`; all parts are `quantize: Off`.
 
 Render recipe: seed `7200` plus instrument index, `32000` Hz, velocity `127`, master
-gain `0.8`, exact per-key `max_ticks` zone sizing (`58` WAV zones). `maxwell` percussion
-zones match each pad's natural duration strictly below `maxwell_kit()` lengths.
-Final bank size: **`3,086,520`** bytes (`ai_food_pyramid.sf2`, `< 4 MiB`),
-**`8,903`** bytes (`ai_food_pyramid.mid`). Peak backing polyphony: **`7`** voices (`<= 8`).
+gain `0.8`, exact per-key zone sizing (`60` WAV zones).
+Final bank size: **`3,971,626`** bytes (`ai_food_pyramid.sf2`, `< 4 MiB`),
+**`9,409`** bytes (`ai_food_pyramid.mid`). Peak backing polyphony: **`7`** voices (`<= 8`).
 
 ## Rebuild and install
 

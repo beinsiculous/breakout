@@ -15,7 +15,7 @@
             64
           ],
           "root": 64,
-          "release_seconds": 0.15,
+          "release_seconds": 1.0,
           "longest_note_seconds": 1.02
         },
         {
@@ -25,7 +25,7 @@
             69
           ],
           "root": 69,
-          "release_seconds": 0.15,
+          "release_seconds": 1.0,
           "longest_note_seconds": 0.52
         },
         {
@@ -35,7 +35,7 @@
             71
           ],
           "root": 71,
-          "release_seconds": 0.15,
+          "release_seconds": 1.0,
           "longest_note_seconds": 0.52
         },
         {
@@ -45,7 +45,7 @@
             72
           ],
           "root": 72,
-          "release_seconds": 0.15,
+          "release_seconds": 1.0,
           "longest_note_seconds": 0.52
         },
         {
@@ -55,7 +55,7 @@
             74
           ],
           "root": 74,
-          "release_seconds": 0.15,
+          "release_seconds": 1.0,
           "longest_note_seconds": 0.52
         },
         {
@@ -65,7 +65,7 @@
             76
           ],
           "root": 76,
-          "release_seconds": 0.15,
+          "release_seconds": 1.0,
           "longest_note_seconds": 1.02
         }
       ]
@@ -123,7 +123,7 @@
           ],
           "root": 48,
           "release_seconds": 0.05,
-          "longest_note_seconds": 1.27
+          "longest_note_seconds": 1.52
         }
       ]
     },
@@ -139,7 +139,7 @@
             81
           ],
           "root": 81,
-          "release_seconds": 0.16,
+          "release_seconds": 0.9,
           "longest_note_seconds": 1.02
         },
         {
@@ -149,7 +149,7 @@
             83
           ],
           "root": 83,
-          "release_seconds": 0.16,
+          "release_seconds": 0.9,
           "longest_note_seconds": 1.52
         },
         {
@@ -159,7 +159,7 @@
             84
           ],
           "root": 84,
-          "release_seconds": 0.16,
+          "release_seconds": 0.9,
           "longest_note_seconds": 1.52
         },
         {
@@ -169,7 +169,7 @@
             88
           ],
           "root": 88,
-          "release_seconds": 0.16,
+          "release_seconds": 0.9,
           "longest_note_seconds": 1.02
         }
       ]
@@ -186,7 +186,7 @@
             84
           ],
           "root": 84,
-          "release_seconds": 0.05,
+          "release_seconds": 0.6,
           "longest_note_seconds": 0.27
         },
         {
@@ -196,7 +196,7 @@
             88
           ],
           "root": 88,
-          "release_seconds": 0.05,
+          "release_seconds": 0.6,
           "longest_note_seconds": 0.27
         },
         {
@@ -206,7 +206,7 @@
             91
           ],
           "root": 91,
-          "release_seconds": 0.05,
+          "release_seconds": 0.6,
           "longest_note_seconds": 0.52
         },
         {
@@ -216,7 +216,7 @@
             93
           ],
           "root": 93,
-          "release_seconds": 0.05,
+          "release_seconds": 0.6,
           "longest_note_seconds": 0.52
         },
         {
@@ -226,7 +226,7 @@
             95
           ],
           "root": 95,
-          "release_seconds": 0.05,
+          "release_seconds": 0.6,
           "longest_note_seconds": 0.52
         },
         {
@@ -236,7 +236,7 @@
             96
           ],
           "root": 96,
-          "release_seconds": 0.05,
+          "release_seconds": 0.6,
           "longest_note_seconds": 0.52
         },
         {
@@ -246,7 +246,7 @@
             100
           ],
           "root": 100,
-          "release_seconds": 0.05,
+          "release_seconds": 0.6,
           "longest_note_seconds": 0.52
         }
       ]
@@ -371,54 +371,74 @@
       "program": 0,
       "zones": [
         {
-          "wav": "rendered/maxwell_drums_36.wav",
+          "wav": "rendered/twin_suns_drums_36.wav",
           "keys": [
             36,
             36
           ],
           "root": 36,
-          "release_seconds": 0.1,
-          "longest_note_seconds": 0.14
+          "release_seconds": 0.16,
+          "longest_note_seconds": 0.25
         },
         {
-          "wav": "rendered/maxwell_drums_37.wav",
+          "wav": "rendered/twin_suns_drums_37.wav",
           "keys": [
             37,
             37
           ],
           "root": 37,
-          "release_seconds": 0.08,
-          "longest_note_seconds": 0.09
+          "release_seconds": 0.04,
+          "longest_note_seconds": 0.17
         },
         {
-          "wav": "rendered/maxwell_drums_38.wav",
+          "wav": "rendered/twin_suns_drums_38.wav",
           "keys": [
             38,
             38
           ],
           "root": 38,
-          "release_seconds": 0.018,
-          "longest_note_seconds": 0.025
+          "release_seconds": 0.03,
+          "longest_note_seconds": 0.11
         },
         {
-          "wav": "rendered/maxwell_drums_39.wav",
+          "wav": "rendered/twin_suns_drums_39.wav",
           "keys": [
             39,
             39
           ],
           "root": 39,
-          "release_seconds": 0.12,
-          "longest_note_seconds": 0.18
+          "release_seconds": 0.6,
+          "longest_note_seconds": 0.12
         },
         {
-          "wav": "rendered/maxwell_drums_51.wav",
+          "wav": "rendered/twin_suns_drums_40.wav",
           "keys": [
-            51,
-            51
+            40,
+            40
           ],
-          "root": 51,
-          "release_seconds": 0.25,
-          "longest_note_seconds": 0.5
+          "root": 40,
+          "release_seconds": 1.0,
+          "longest_note_seconds": 0.12
+        },
+        {
+          "wav": "rendered/twin_suns_drums_41.wav",
+          "keys": [
+            41,
+            41
+          ],
+          "root": 41,
+          "release_seconds": 1.0,
+          "longest_note_seconds": 0.12
+        },
+        {
+          "wav": "rendered/twin_suns_drums_42.wav",
+          "keys": [
+            42,
+            42
+          ],
+          "root": 42,
+          "release_seconds": 0.8,
+          "longest_note_seconds": 0.12
         }
       ]
     },

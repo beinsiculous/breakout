@@ -195,9 +195,11 @@ with the former `beinsiculous.games.breakout.*` keys read at boot.
 ## Music (Twin Suns, 2026-12)
 
 The Food Pyramid plays the 32-bar loopable arcade arrangement of **Twin Suns**:
-120 BPM, 4/4, E minor (`64.0`-second loop ending cleanly at tick `61440`), featuring
-`Intro Bell`, modal `GlockenBlocks`, `Shimmer Arp`, `-1189c` `Evil-303` `Drop Bass`,
-+1-octave `Max Nasty` lead (`E4..C5`), and `maxwell` breakbeat drums. `src/music.rs`
+120 BPM, 4/4, E minor (`64.0`-second loop ending cleanly at tick `61440`). Its phrases, drum
+rows and sounds are the full song's, fitted to it by measurement: modal `Intro Bell`,
+`Slow Bass`, `GlockenBlocks` and `Shimmer Arp`, a `Drop Bass` with `Max Nasty` two octaves
+above it, and the song's own drum kit. The backing patches, `twin_suns_drums.evilkit` and
+`inserts.json` are authored files that `compose.py` only references. `src/music.rs`
 routes game events over engine `GameMusic`; existing lifecycle/order tests live in
 `src/music_tests.rs`, with movement and harmony tests in `src/music_movement_tests.rs`.
 

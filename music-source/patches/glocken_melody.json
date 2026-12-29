@@ -1,76 +1,134 @@
 {
   "name": "glocken_melody",
   "sample_rate": 32000,
-  "seed": 7202,
-  "gain": 0.32,
-  "duration_seconds": 1.6,
+  "duration_seconds": 4.0,
+  "gain": 0.076035,
+  "send_gains": [
+    0.0,
+    0.0
+  ],
   "pitch_tracking": true,
-  "envelope": {
-    "attack_seconds": 0.0,
-    "decay_seconds": 0.0,
-    "sustain_level": 1.0,
-    "release_seconds": 0.16
-  },
+  "pitch_gain_per_octave": 0.0,
+  "pitch_bend_range_semitones": 2.0,
   "velocity_exponent": 0.0,
-  "modal_one_shot": true,
-  "oscillator_mode": "mix",
+  "glide_seconds": 0.0,
+  "velocity_filter_octaves": 0.0,
+  "accent_velocity_threshold": 0,
+  "accent_filter_octaves": 0.0,
+  "accent_gain": 0.0,
+  "seed": 7202,
   "oscillators": [
     {
       "waveform": "sine",
       "start_frequency_hz": 440.0,
       "end_frequency_hz": 440.0,
       "amplitude": 0.0,
-      "detune_cents": -11.0
+      "detune_cents": 0.0,
+      "pulse_width": 0.5,
+      "sample": null
     }
   ],
+  "oscillator_mode": "mix",
   "modal_partials": [
     {
-      "ratio": 1.0,
-      "amplitude": 0.115,
-      "decay_seconds": 0.65,
-      "pitch_gain_per_octave": 0.22036
+      "ratio": 0.9955,
+      "amplitude": 0.993503,
+      "decay_seconds": 0.659743,
+      "pitch_gain_per_octave": 1.12595
     },
     {
-      "ratio": 1.99,
-      "amplitude": 0.07,
-      "decay_seconds": 1.0,
-      "pitch_gain_per_octave": 0.91397
+      "ratio": 1.9905,
+      "amplitude": 0.633035,
+      "decay_seconds": 0.306943,
+      "pitch_gain_per_octave": 1.47808
     },
     {
-      "ratio": 2.995,
-      "amplitude": 0.055,
-      "decay_seconds": 1.2,
-      "pitch_gain_per_octave": 0.37451
+      "ratio": 2.986,
+      "amplitude": 0.993147,
+      "decay_seconds": 0.659711,
+      "pitch_gain_per_octave": 0.486874
     },
     {
-      "ratio": 3.99,
-      "amplitude": 0.02,
-      "decay_seconds": 1.1,
-      "pitch_gain_per_octave": -0.34974
+      "ratio": 3.982,
+      "amplitude": 0.114798,
+      "decay_seconds": 0.65975,
+      "pitch_gain_per_octave": 1.1299
     },
     {
-      "ratio": 5.0,
-      "amplitude": 0.0052489566,
-      "decay_seconds": 1.2,
-      "pitch_gain_per_octave": -0.27798
+      "ratio": 4.99,
+      "amplitude": 0.688735,
+      "decay_seconds": 0.659754,
+      "pitch_gain_per_octave": 1.5
     },
     {
-      "ratio": 6.0,
-      "amplitude": 0.022,
-      "decay_seconds": 1.0,
-      "pitch_gain_per_octave": -0.55646
+      "ratio": 5.973,
+      "amplitude": 0.995209,
+      "decay_seconds": 0.194617,
+      "pitch_gain_per_octave": 1.37565
     },
     {
-      "ratio": 8.0,
-      "amplitude": 0.006,
-      "decay_seconds": 1.2,
-      "pitch_gain_per_octave": -0.5
+      "ratio": 6.968,
+      "amplitude": 0.000540358,
+      "decay_seconds": 0.440091,
+      "pitch_gain_per_octave": -1.98603
     },
     {
-      "ratio": 9.095,
-      "amplitude": 0.009,
-      "decay_seconds": 1.2,
-      "pitch_gain_per_octave": -0.50568
+      "ratio": 7.96,
+      "amplitude": 0.314199,
+      "decay_seconds": 0.40993,
+      "pitch_gain_per_octave": 1.40497
+    },
+    {
+      "ratio": 9.041,
+      "amplitude": 0.909427,
+      "decay_seconds": 0.398235,
+      "pitch_gain_per_octave": 1.3874
+    },
+    {
+      "ratio": 10.045,
+      "amplitude": 0.988382,
+      "decay_seconds": 0.138736,
+      "pitch_gain_per_octave": 0.50805
+    },
+    {
+      "ratio": 11.04,
+      "amplitude": 0.305919,
+      "decay_seconds": 0.659754,
+      "pitch_gain_per_octave": 1.49997
+    },
+    {
+      "ratio": 12.03,
+      "amplitude": 0.034172,
+      "decay_seconds": 0.659748,
+      "pitch_gain_per_octave": 1.08581
     }
-  ]
+  ],
+  "modal_one_shot": true,
+  "sync": null,
+  "voice_mode": "poly",
+  "unison": null,
+  "envelope": {
+    "attack_seconds": 0.0,
+    "decay_seconds": 0.0,
+    "sustain_level": 1.0,
+    "release_seconds": 0.05
+  },
+  "invert_amp_envelope": false,
+  "filter": null,
+  "filter_envelope": null,
+  "aux_envelope": null,
+  "lfo": null,
+  "modulation": [],
+  "waveshaper": null,
+  "delay": {
+    "time_seconds": 0.75,
+    "feedback": 0.7,
+    "mix": 0.549738,
+    "mode": "mono",
+    "beats_per_cycle": null,
+    "maximum_time_seconds": null,
+    "right_time_ratio": 1.0,
+    "tail_seconds": 0.05
+  },
+  "polyphony": 4
 }

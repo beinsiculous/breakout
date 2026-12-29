@@ -1,54 +1,101 @@
 {
   "name": "slow_bass",
   "sample_rate": 32000,
-  "seed": 7201,
-  "gain": 0.25,
-  "duration_seconds": 1.2,
+  "duration_seconds": 2.0,
+  "gain": 0.12907,
+  "send_gains": [
+    0.0,
+    0.0
+  ],
   "pitch_tracking": true,
-  "envelope": {
-    "attack_seconds": 0.005,
-    "decay_seconds": 1.3,
-    "sustain_level": 0.15,
-    "release_seconds": 0.06
-  },
-  "pitch_gain_per_octave": 0.15,
-  "oscillator_mode": "mix",
+  "pitch_gain_per_octave": 0.0,
+  "pitch_bend_range_semitones": 2.0,
+  "velocity_exponent": 1.0,
+  "glide_seconds": 0.0,
+  "velocity_filter_octaves": 0.0,
+  "accent_velocity_threshold": 0,
+  "accent_filter_octaves": 0.0,
+  "accent_gain": 0.0,
+  "seed": 7201,
   "oscillators": [
-    {
-      "waveform": "saw_soft",
-      "start_frequency_hz": 440.0,
-      "end_frequency_hz": 440.0,
-      "amplitude": 0.88,
-      "detune_cents": 12.0
-    },
-    {
-      "waveform": "triangle",
-      "start_frequency_hz": 440.0,
-      "end_frequency_hz": 440.0,
-      "amplitude": 0.16,
-      "detune_cents": 710.0
-    },
     {
       "waveform": "sine",
       "start_frequency_hz": 440.0,
       "end_frequency_hz": 440.0,
-      "amplitude": 0.08,
-      "detune_cents": 1210.0
+      "amplitude": 0.0,
+      "detune_cents": 0.0,
+      "pulse_width": 0.5,
+      "sample": null
     }
   ],
-  "filter": {
-    "mode": "low_pass",
-    "cutoff_hz": 285.0,
-    "envelope_amount": 0.5,
-    "resonance": 0.12,
-    "stages": 4,
-    "key_tracking": true,
-    "key_tracking_ratio": 0.5
-  },
-  "filter_envelope": {
+  "oscillator_mode": "mix",
+  "modal_partials": [
+    {
+      "ratio": 0.5,
+      "amplitude": 0.317099,
+      "decay_seconds": 1.24,
+      "pitch_gain_per_octave": -0.263469
+    },
+    {
+      "ratio": 1.0,
+      "amplitude": 0.283793,
+      "decay_seconds": 1.24,
+      "pitch_gain_per_octave": 2.0
+    },
+    {
+      "ratio": 1.5,
+      "amplitude": 0.907355,
+      "decay_seconds": 1.24,
+      "pitch_gain_per_octave": -0.266172
+    },
+    {
+      "ratio": 2.0,
+      "amplitude": 0.446972,
+      "decay_seconds": 1.5,
+      "pitch_gain_per_octave": -0.147062
+    },
+    {
+      "ratio": 2.5,
+      "amplitude": 0.201413,
+      "decay_seconds": 1.0,
+      "pitch_gain_per_octave": 0.202291
+    },
+    {
+      "ratio": 3.0,
+      "amplitude": 0.0350528,
+      "decay_seconds": 0.5,
+      "pitch_gain_per_octave": 1.95923
+    },
+    {
+      "ratio": 3.5,
+      "amplitude": 0.0112415,
+      "decay_seconds": 0.8,
+      "pitch_gain_per_octave": 0.566436
+    },
+    {
+      "ratio": 4.0,
+      "amplitude": 0.0821974,
+      "decay_seconds": 0.8,
+      "pitch_gain_per_octave": 0.180544
+    }
+  ],
+  "modal_one_shot": false,
+  "sync": null,
+  "voice_mode": "poly",
+  "unison": null,
+  "envelope": {
     "attack_seconds": 0.002,
-    "decay_seconds": 0.25,
-    "sustain_level": 0.28,
-    "release_seconds": 0.06
-  }
+    "decay_seconds": 0.0,
+    "sustain_level": 1.0,
+    "release_seconds": 0.05
+  },
+  "invert_amp_envelope": false,
+  "filter": null,
+  "filter_envelope": null,
+  "aux_envelope": null,
+  "lfo": null,
+  "modulation": [],
+  "waveshaper": null,
+  "delay": null,
+  "polyphony": 2
 }
